@@ -1,4 +1,4 @@
-import { ArrowRightIcon, PhoneCallIcon } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRightIcon, ChatCircleTextIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 
 export function Hero() {
@@ -16,15 +16,15 @@ export function Hero() {
           scroll-reveal, que causaría un parpadeo/retraso en lo primero que ve el visitante. */}
       <div className="relative mx-auto max-w-4xl px-4 py-20 text-center sm:px-6 sm:py-28">
         <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted">
-          <PhoneCallIcon size={14} className="text-primary" />
-          Agente de voz con IA para agendar citas
+          <ChatCircleTextIcon size={14} className="text-primary" />
+          Para inmobiliarias y negocios que invierten en Meta Ads
         </span>
         <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
-          Un asistente de IA que atiende el teléfono y agenda citas por vos, las 24 horas
+          Convertí cada lead de Instagram y Facebook en una llamada agendada, automático, por WhatsApp
         </h1>
         <p className="mx-auto mt-5 max-w-2xl text-balance text-lg text-muted">
-          Ideal para clínicas, salones, consultorios y cualquier negocio con agendamiento de citas. Responde llamadas, consulta
-          disponibilidad, agenda en Google Calendar y te avisa cuando alguien necesita atención humana.
+          Un asistente de IA que responde cada mensaje al instante, califica al interesado y agenda la llamada o la visita
+          directo en tu calendario — como un closer que nunca duerme y nunca se olvida de hacer seguimiento.
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Link

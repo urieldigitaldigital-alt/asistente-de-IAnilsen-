@@ -59,14 +59,14 @@ export function SignupForm() {
         <select
           id="business_type"
           name="business_type"
-          defaultValue="citas"
+          defaultValue="inmobiliaria"
           className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
         >
+          <option value="inmobiliaria">Inmobiliaria (leads de Meta Ads, propiedades y visitas)</option>
+          <option value="llamadas">Otro negocio que vende o atiende leads por WhatsApp</option>
           <option value="citas">Citas (clínica, salón, barbería, consultorio…)</option>
           <option value="pedidos">Pedidos (rotisería, delivery, sin mesas)</option>
           <option value="restaurante">Restaurante (carta + mesas y reservas)</option>
-          <option value="inmobiliaria">Inmobiliaria (propiedades y visitas)</option>
-          <option value="llamadas">Consultas generales (otro tipo de negocio/servicio)</option>
         </select>
         <p className="mt-1 text-xs text-muted">Podés cambiarlo después en Personalización.</p>
       </div>

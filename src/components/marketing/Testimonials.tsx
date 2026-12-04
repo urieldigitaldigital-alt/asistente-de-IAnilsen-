@@ -5,21 +5,21 @@ import { Reveal } from "@/components/marketing/Reveal";
 const TESTIMONIALS = [
   {
     quote:
-      "Antes perdíamos llamadas fuera de horario y algunos pacientes no volvían a llamar. Ahora el asistente agenda solo y llegamos al día con la agenda llena.",
+      "Antes se nos enfriaban los leads de los anuncios porque tardábamos en contestar. Ahora el asistente responde al toque, los califica y me deja la visita agendada en el calendario.",
     name: "Valentina R.",
-    role: "Dueña, clínica dental",
+    role: "Agente inmobiliaria",
   },
   {
     quote:
-      "Lo configuré para mi salón en una tarde. Suena natural, agenda bien los turnos y me avisa al toque si alguien necesita hablar conmigo.",
+      "Lo configuré en una tarde para mi inmobiliaria. Responde las consultas de Instagram, junta los datos del interesado y me avisa al celular cuando hay que llamar.",
     name: "Martín G.",
-    role: "Dueño, salón de belleza",
+    role: "Dueño, inmobiliaria",
   },
   {
     quote:
-      "Lo que más valoro es que veo la transcripción de cada llamada. Puedo revisar exactamente qué le dijeron a cada cliente.",
+      "Dejé de necesitar a alguien pendiente del WhatsApp todo el día. El asistente cierra el agendamiento solo y yo reviso el CRM cuando tengo tiempo.",
     name: "Sofía L.",
-    role: "Encargada, centro de estética",
+    role: "Emprendedora",
   },
 ];
 
@@ -28,7 +28,7 @@ export function Testimonials() {
     <section className="py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <Reveal className="mx-auto max-w-2xl text-center">
-          <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Negocios que ya no pierden citas</h2>
+          <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Negocios que ya no dejan leads sin responder</h2>
           <p className="mt-3 text-muted">Ejemplos de cómo distintos negocios usan el asistente en su día a día.</p>
         </Reveal>
 

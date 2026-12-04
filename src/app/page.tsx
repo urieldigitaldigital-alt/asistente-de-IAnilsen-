@@ -8,9 +8,9 @@ import { MarketingNavbar } from "@/components/marketing/MarketingNavbar";
 import { Testimonials } from "@/components/marketing/Testimonials";
 
 export const metadata: Metadata = {
-  title: "Asistente Nilsen IA — Agente de voz con IA para agendar citas",
+  title: "Asistente Nilsen IA — Bot de WhatsApp que agenda y cierra ventas",
   description:
-    "Agente de voz con IA que atiende llamadas y agenda citas en Google Calendar para cualquier negocio: clínicas, salones, consultorios y más.",
+    "Asistente de IA por WhatsApp que responde los leads de tus anuncios de Meta, agenda llamadas y visitas en tu calendario, y te avisa al instante. Ideal para inmobiliarias y negocios que venden por WhatsApp.",
 };
 
 // proxy.ts ya redirige a un usuario con sesión activa hacia /dashboard antes
