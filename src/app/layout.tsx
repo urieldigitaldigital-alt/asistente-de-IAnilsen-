@@ -49,6 +49,8 @@ export const metadata: Metadata = {
     description: "Asistente de IA por WhatsApp que responde leads, agenda llamadas y visitas, y hace seguimiento automático. Para inmobiliarias y negocios que venden por WhatsApp.",
     images: ["/logo.png"],
   },
+  // Verificación de dominio para la Business Verification de Meta (WhatsApp Business Platform).
+  verification: { other: { "facebook-domain-verification": "hu4zw4y15sqteqpdxaxm5alrycx1f4" } },
 };
 
 export const viewport: Viewport = {
