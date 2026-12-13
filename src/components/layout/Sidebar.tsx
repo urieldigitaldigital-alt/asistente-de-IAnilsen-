@@ -3,6 +3,7 @@
 import {
   CalendarBlankIcon,
   ChartLineUpIcon,
+  ClockCounterClockwiseIcon,
   ForkKnifeIcon,
   GearSixIcon,
   HouseLineIcon,
@@ -48,6 +49,9 @@ function getNavItems(businessType: BusinessType) {
     { href: "/dashboard", label: "Dashboard", icon: SquaresFourIcon },
     ...getDomainNavItems(businessType),
     { href: "/whatsapp", label: "WhatsApp", icon: WhatsappLogoIcon },
+    // Seguimiento es transversal: todo negocio que responde leads por
+    // WhatsApp necesita ver a quién le falta contestar y a quién se recuperó.
+    { href: "/seguimiento", label: "Seguimiento", icon: ClockCounterClockwiseIcon },
     { href: "/personalizacion", label: "Personalización", icon: GearSixIcon },
     { href: "/integraciones", label: "Integraciones", icon: PlugsConnectedIcon },
   ];

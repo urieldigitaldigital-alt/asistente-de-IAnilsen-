@@ -29,7 +29,7 @@ export default async function PropiedadesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold">Propiedades</h1>
+        <h1 className="font-display text-xl font-medium">Propiedades</h1>
         <p className="text-sm text-muted">Cargá tus propiedades disponibles y revisá las visitas que se agendan por teléfono.</p>
       </div>
       <PropertiesBoard

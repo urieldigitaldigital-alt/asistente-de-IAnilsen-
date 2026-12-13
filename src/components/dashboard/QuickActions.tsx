@@ -2,6 +2,7 @@ import type { Icon } from "@phosphor-icons/react";
 import {
   CalendarBlankIcon,
   ChartLineUpIcon,
+  ClockCounterClockwiseIcon,
   ForkKnifeIcon,
   GearSixIcon,
   HouseLineIcon,
@@ -39,6 +40,7 @@ export function QuickActions({ businessType }: { businessType: BusinessType }) {
   const shortcuts = [
     ...shortcutsFor(businessType),
     { href: "/whatsapp", label: "WhatsApp", icon: WhatsappLogoIcon },
+    { href: "/seguimiento", label: "Seguimiento", icon: ClockCounterClockwiseIcon },
     { href: "/personalizacion", label: "Personalización", icon: GearSixIcon },
   ];
 

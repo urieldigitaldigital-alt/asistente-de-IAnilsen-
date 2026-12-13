@@ -28,7 +28,7 @@ export default async function IntegrationsPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold">Integraciones</h1>
+        <h1 className="font-display text-xl font-medium">Integraciones</h1>
         <p className="text-sm text-muted">Conectá WhatsApp y Google Calendar.</p>
       </div>
 

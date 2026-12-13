@@ -18,7 +18,7 @@ export default async function MesasPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold">Mesas</h1>
+        <h1 className="font-display text-xl font-medium">Mesas</h1>
         <p className="text-sm text-muted">Arrastrá las mesas para armar el salón, y asigná las reservas que llegan por teléfono.</p>
       </div>
       <MesasBoard clinicId={clinic.id} timeZone={clinic.timezone} initialTables={tables ?? []} initialReservations={reservations ?? []} />

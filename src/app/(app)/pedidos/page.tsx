@@ -18,7 +18,7 @@ export default async function PedidosPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold">Pedidos</h1>
+        <h1 className="font-display text-xl font-medium">Pedidos</h1>
         <p className="text-sm text-muted">Pedidos tomados por teléfono, en tiempo real.</p>
       </div>
       <OrdersBoard

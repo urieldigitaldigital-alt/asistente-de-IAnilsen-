@@ -37,7 +37,7 @@ export default async function WhatsAppPage() {
   return (
     <div className="flex h-full flex-col space-y-6">
       <div>
-        <h1 className="text-xl font-semibold">WhatsApp</h1>
+        <h1 className="font-display text-xl font-medium">WhatsApp</h1>
         <p className="text-sm text-muted">Conversaciones del asistente por WhatsApp, en vivo.</p>
       </div>
       <WhatsAppInbox

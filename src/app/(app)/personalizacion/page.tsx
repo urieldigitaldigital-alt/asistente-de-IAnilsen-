@@ -16,7 +16,7 @@ export default async function CustomizePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold">Personalización</h1>
+        <h1 className="font-display text-xl font-medium">Personalización</h1>
         <p className="text-sm text-muted">
           Edita el prompt, la información del negocio y la configuración del asistente.
         </p>

@@ -26,7 +26,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Calendario</h1>
+          <h1 className="font-display text-xl font-medium">Calendario</h1>
           <p className="text-sm text-muted">Citas agendadas por el asistente y eventos de Google Calendar.</p>
         </div>
         <div className="flex items-center gap-2">

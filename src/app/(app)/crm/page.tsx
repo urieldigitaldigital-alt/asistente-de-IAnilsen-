@@ -4,9 +4,10 @@ import Link from "next/link";
 
 import { LeadStatusActions } from "@/components/crm/LeadStatusActions";
 import { PushNotificationToggle } from "@/components/crm/PushNotificationToggle";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { StatTile } from "@/components/ui/StatTile";
 import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { StatGrid, StatItem } from "@/components/ui/StatGrid";
+import { StatTile } from "@/components/ui/StatTile";
 import { localDateKey } from "@/lib/availability";
 import { getCrmData, type CrmLead } from "@/lib/crmData";
 import { createClient } from "@/lib/supabase/server";
@@ -80,7 +81,7 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">CRM</h1>
+          <h1 className="font-display text-xl font-medium">CRM</h1>
           <p className="text-sm text-muted">Actividad de prospección: mensajes y citas agendadas con leads.</p>
           <p className="mt-1 text-sm text-muted">
             Hoy: <span className="font-medium text-foreground">{scheduledToday}</span>
@@ -90,11 +91,17 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
         <PushNotificationToggle />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatTile icon={ChatCircleTextIcon} label="Mensajes enviados" value={String(data.messagesSent)} />
-        <StatTile icon={ChatCircleTextIcon} label="Mensajes recibidos" value={String(data.messagesReceived)} />
-        <StatTile icon={CalendarCheckIcon} label="Citas agendadas" value={String(data.meetingsScheduled)} />
-      </div>
+      <StatGrid className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatItem>
+          <StatTile icon={ChatCircleTextIcon} label="Mensajes enviados" value={String(data.messagesSent)} />
+        </StatItem>
+        <StatItem>
+          <StatTile icon={ChatCircleTextIcon} label="Mensajes recibidos" value={String(data.messagesReceived)} />
+        </StatItem>
+        <StatItem>
+          <StatTile icon={CalendarCheckIcon} label="Citas agendadas" value={String(data.meetingsScheduled)} />
+        </StatItem>
+      </StatGrid>
 
       <Card>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
