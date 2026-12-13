@@ -47,7 +47,7 @@ export function Features() {
     <section id="solucion" className="border-t border-border bg-surface/50 py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <Reveal className="mx-auto max-w-2xl text-center">
-          <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">El closer automático de tus anuncios de Meta</h2>
+          <h2 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">El closer automático de tus anuncios de Meta</h2>
           <p className="mt-3 text-muted">Desde el primer mensaje hasta la llamada agendada en tu calendario, todo automatizado.</p>
         </Reveal>
 

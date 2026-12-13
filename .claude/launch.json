@@ -5,7 +5,8 @@
       "name": "dental-ai-app",
       "runtimeExecutable": "npx",
       "runtimeArgs": ["--yes", "pnpm@latest", "run", "dev"],
-      "port": 3000
+      "port": 3000,
+      "autoPort": true
     }
   ]
 }

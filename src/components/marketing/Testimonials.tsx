@@ -1,4 +1,4 @@
-import { QuotesIcon, StarIcon } from "@phosphor-icons/react/dist/ssr";
+import { StarIcon } from "@phosphor-icons/react/dist/ssr";
 
 import { Reveal } from "@/components/marketing/Reveal";
 
@@ -28,7 +28,7 @@ export function Testimonials() {
     <section className="py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <Reveal className="mx-auto max-w-2xl text-center">
-          <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Negocios que ya no dejan leads sin responder</h2>
+          <h2 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">Negocios que ya no dejan leads sin responder</h2>
           <p className="mt-3 text-muted">Ejemplos de cómo distintos negocios usan el asistente en su día a día.</p>
         </Reveal>
 
@@ -36,14 +36,15 @@ export function Testimonials() {
           {TESTIMONIALS.map((testimonial, index) => (
             <Reveal key={testimonial.name} delayMs={index * 80}>
               <figure className="flex h-full flex-col rounded-xl border border-border bg-surface p-6 shadow-sm">
-                <QuotesIcon size={24} weight="fill" className="mb-3 text-primary/40" />
-                <div className="mb-3 flex gap-0.5 text-amber-400">
+                <div className="mb-2 flex gap-0.5 text-amber-400">
                   {Array.from({ length: 5 }).map((_, i) => (
-                    <StarIcon key={i} size={14} weight="fill" />
+                    <StarIcon key={i} size={13} weight="fill" />
                   ))}
                 </div>
-                <blockquote className="flex-1 text-sm text-foreground">&ldquo;{testimonial.quote}&rdquo;</blockquote>
-                <figcaption className="mt-4 border-t border-border pt-3">
+                <blockquote className="font-display flex-1 text-xl leading-snug italic text-foreground">
+                  {testimonial.quote}
+                </blockquote>
+                <figcaption className="mt-5 border-t border-border pt-3">
                   <p className="text-sm font-semibold">{testimonial.name}</p>
                   <p className="text-xs text-muted">{testimonial.role}</p>
                 </figcaption>

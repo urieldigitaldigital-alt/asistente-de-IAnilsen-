@@ -17,7 +17,11 @@ export function Reveal({ children, delayMs = 0, className = "" }: { children: Re
           observer.disconnect();
         }
       },
-      { threshold: 0.15 }
+      // threshold 0 (apenas 1px visible) en vez de 0.15: con scroll rápido
+      // (flick en mobile) un umbral más alto podía "saltearse" por completo
+      // la ventana de intersección de elementos altos, dejándolos en opacity:0
+      // para siempre.
+      { threshold: 0, rootMargin: "0px 0px -40px 0px" }
     );
     observer.observe(node);
     return () => observer.disconnect();
