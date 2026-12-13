@@ -8,7 +8,7 @@ export function MarketingFooter() {
           <Image src="/logo.png" alt="" width={20} height={20} className="rounded-md" />
           Asistente Nilsen IA
         </span>
-        <p>© {new Date().getFullYear()} Asistente Nilsen IA. Todos los derechos reservados.</p>
+        <p>© {new Date().getFullYear()} Asistente Nilsen IA operado por BARBOZA NILSEN URIEL, CUIT 20481636230 Todos los derechos reservados.</p>
       </div>
     </footer>
   );
