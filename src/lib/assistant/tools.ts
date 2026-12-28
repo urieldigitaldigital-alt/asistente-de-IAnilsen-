@@ -13,6 +13,7 @@ export const TOOL_NAMES = {
   closeClient: "closeClient",
   updateLeadInterest: "updateLeadInterest",
   bulkPurchaseInterest: "bulkPurchaseInterest",
+  orderStatusInquiry: "orderStatusInquiry",
 } as const;
 
 export interface AssistantTool {
@@ -69,6 +70,27 @@ const BULK_PURCHASE_INTEREST_TOOL: AssistantTool = {
         customerName: { type: "string", description: "Nombre del cliente, si lo dio." },
         customerPhone: { type: "string", description: "Teléfono del cliente." },
         detail: { type: "string", description: "Qué quiere comprar y en qué cantidad, según lo que haya dicho el cliente." },
+      },
+      required: ["customerPhone", "detail"],
+    },
+  },
+};
+
+const ORDER_STATUS_INQUIRY_TOOL: AssistantTool = {
+  type: "function",
+  function: {
+    name: TOOL_NAMES.orderStatusInquiry,
+    description:
+      "Avisa al equipo que un cliente quiere saber el estado puntual de un pedido retrasado, con sus datos para poder ubicarlo. Llamala recién cuando ya tengas sus datos (los que haya dado).",
+    parameters: {
+      type: "object",
+      properties: {
+        customerName: { type: "string", description: "Nombre completo del cliente, si lo dio." },
+        dni: { type: "string", description: "DNI del cliente, si lo dio." },
+        customerPhone: { type: "string", description: "Teléfono del cliente." },
+        address: { type: "string", description: "Dirección del cliente, si la dio." },
+        postalCode: { type: "string", description: "Código postal, si lo dio." },
+        detail: { type: "string", description: "Qué pedido/pack es y cualquier otro dato relevante que haya mencionado." },
       },
       required: ["customerPhone", "detail"],
     },
@@ -314,6 +336,7 @@ export function buildAssistantTools(params: BuildToolsParams = {}): AssistantToo
     ...(businessType === "citas" && salesClosingEnabled ? [CLOSE_CLIENT_TOOL] : []),
     UPDATE_LEAD_INTEREST_TOOL,
     BULK_PURCHASE_INTEREST_TOOL,
+    ORDER_STATUS_INQUIRY_TOOL,
     {
       type: "function",
       function: {

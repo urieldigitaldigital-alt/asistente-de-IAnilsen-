@@ -110,6 +110,15 @@ export const bulkPurchaseInterestSchema = z.object({
   detail: z.string().min(1),
 });
 
+export const orderStatusInquirySchema = z.object({
+  customerName: z.string().optional(),
+  dni: z.string().optional(),
+  customerPhone: z.string().min(1),
+  address: z.string().optional(),
+  postalCode: z.string().optional(),
+  detail: z.string().min(1),
+});
+
 // ---------------------------------------------------------------------------
 // Personalización (formularios del panel)
 // ---------------------------------------------------------------------------

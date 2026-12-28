@@ -6,6 +6,7 @@ import { getOrCreateWhatsappSession } from "@/lib/whatsapp/chat";
 import { findClinicByVerifyToken, getWhatsappCredentialsByPhoneNumberId } from "@/lib/whatsapp/credentials";
 import { logWhatsappMessage } from "@/lib/whatsapp/messages";
 import { parseMetaWebhookPayload, sendWhatsAppMessage } from "@/lib/whatsapp/meta";
+import { sendPushToClinic } from "@/lib/push";
 
 // No contestamos apenas llega el mensaje: se guarda para cuándo "toca"
 // responder y un cron (ver api/whatsapp/process-pending) dispara la
@@ -109,6 +110,15 @@ export async function POST(request: NextRequest) {
     if (duplicate) {
       return NextResponse.json({});
     }
+
+    // Aviso inmediato (no espera al debounce de la respuesta): como este
+    // número no vive en ningún teléfono con WhatsApp instalado, sin esto el
+    // dueño no se entera nunca de que llegó un mensaje nuevo.
+    await sendPushToClinic(admin, credentials.clinicId, {
+      title: "💬 Nuevo mensaje de WhatsApp",
+      body: `${inbound.from}: ${inbound.body.slice(0, 120)}`,
+      url: "/whatsapp",
+    }).catch((err) => console.error("No se pudo enviar la notificación push del mensaje nuevo:", err));
 
     // Debounce: si llegan más mensajes de este cliente antes de que se
     // cumpla esta hora, el próximo insert vuelve a pisar este valor más

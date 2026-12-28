@@ -22,6 +22,7 @@ import {
   createOrderSchema,
   getPropertiesSchema,
   logInquirySchema,
+  orderStatusInquirySchema,
   requestHumanHandoffSchema,
   reserveTableSchema,
   scheduleVisitSchema,
@@ -589,6 +590,29 @@ async function handleBulkPurchaseInterest(ctx: ToolHandlerContext, rawArgs: unkn
   return "Avisado al equipo.";
 }
 
+/** Avisa al dueño (push al navegador + WhatsApp si tiene owner_notification_phone cargado) que un cliente quiere el estado de un pedido retrasado. */
+async function handleOrderStatusInquiry(ctx: ToolHandlerContext, rawArgs: unknown): Promise<string> {
+  const parsed = orderStatusInquirySchema.safeParse(rawArgs);
+  if (!parsed.success) {
+    return "Necesito al menos el teléfono del cliente y qué pedido es para avisarle al equipo.";
+  }
+  const data = parsed.data;
+  const who = data.customerName ? `${data.customerName} (${data.customerPhone})` : data.customerPhone;
+  const extra = [data.dni ? `DNI ${data.dni}` : null, data.address ? `dirección ${data.address}` : null, data.postalCode ? `CP ${data.postalCode}` : null]
+    .filter(Boolean)
+    .join(", ");
+
+  await sendPushToClinic(ctx.admin, ctx.clinic.id, {
+    title: "📦 Consulta de estado de pedido retrasado",
+    body: `${who}: ${data.detail}${extra ? ` — ${extra}` : ""}`,
+    url: "/whatsapp",
+  }).catch((err) => console.error("No se pudo enviar la notificación push de estado de pedido:", err));
+
+  await notifyOwnerByWhatsApp(ctx, `📦 Consulta de estado de pedido retrasado de ${who}: ${data.detail}${extra ? ` — ${extra}` : ""}`);
+
+  return "Avisado al equipo.";
+}
+
 function handleGetClinicInfo(ctx: ToolHandlerContext): string {
   const info = ctx.config.clinic_info;
   return JSON.stringify({
@@ -640,6 +664,8 @@ export async function dispatchToolCall(ctx: ToolHandlerContext, name: string, ra
       return handleUpdateLeadInterest(ctx, rawArgs);
     case TOOL_NAMES.bulkPurchaseInterest:
       return handleBulkPurchaseInterest(ctx, rawArgs);
+    case TOOL_NAMES.orderStatusInquiry:
+      return handleOrderStatusInquiry(ctx, rawArgs);
     default:
       return `Tool no reconocida: ${name}`;
   }
