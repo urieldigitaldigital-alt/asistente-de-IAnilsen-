@@ -187,6 +187,7 @@ export const agentConfigFormSchema = z.object({
   sales_closing_enabled: z.boolean().optional(),
   auto_follow_up_enabled: z.boolean().optional(),
   follow_up_days: z.number().int().min(1).max(14).optional(),
+  reply_delay_minutes: z.number().int().min(1).max(30).nullable().optional(),
 });
 
 const E164_PHONE_REGEX = /^\+[1-9]\d{6,14}$/;

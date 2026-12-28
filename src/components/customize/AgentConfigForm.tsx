@@ -55,6 +55,9 @@ export function AgentConfigForm({ clinic, config }: { clinic: Clinic; config: Ag
   const [salesClosingEnabled, setSalesClosingEnabled] = useState(config.sales_closing_enabled);
   const [autoFollowUpEnabled, setAutoFollowUpEnabled] = useState(config.auto_follow_up_enabled);
   const [followUpDays, setFollowUpDays] = useState(String(config.follow_up_days));
+  const [replyDelayMinutes, setReplyDelayMinutes] = useState(
+    config.reply_delay_minutes != null ? String(config.reply_delay_minutes) : ""
+  );
   const [language] = useState(config.language);
 
   const [saveState, saveAction, savePending] = useActionState(saveAgentConfigAction, idleState);
@@ -76,6 +79,7 @@ export function AgentConfigForm({ clinic, config }: { clinic: Clinic; config: Ag
         sales_closing_enabled: salesClosingEnabled,
         auto_follow_up_enabled: autoFollowUpEnabled,
         follow_up_days: followUpDays.trim() === "" ? 2 : Number(followUpDays),
+        reply_delay_minutes: replyDelayMinutes.trim() === "" ? null : Number(replyDelayMinutes),
       }),
     [
       systemPrompt,
@@ -94,6 +98,7 @@ export function AgentConfigForm({ clinic, config }: { clinic: Clinic; config: Ag
       salesClosingEnabled,
       autoFollowUpEnabled,
       followUpDays,
+      replyDelayMinutes,
     ]
   );
 
@@ -162,6 +167,27 @@ export function AgentConfigForm({ clinic, config }: { clinic: Clinic; config: Ag
           </div>
         </Card>
       )}
+
+      <Card className="space-y-2">
+        <h2 className="text-sm font-semibold">Demora antes de responder</h2>
+        <p className="text-sm text-muted">
+          El asistente no contesta apenas llega el mensaje — espera este tiempo de silencio del cliente antes de
+          responder, para sonar más humano. Si el cliente sigue escribiendo, el conteo se reinicia con cada mensaje
+          nuevo.
+        </p>
+        <div className="max-w-40">
+          <Label htmlFor="reply_delay_minutes">Minutos</Label>
+          <Input
+            id="reply_delay_minutes"
+            type="number"
+            min={1}
+            max={30}
+            placeholder="5"
+            value={replyDelayMinutes}
+            onChange={(e) => setReplyDelayMinutes(e.target.value)}
+          />
+        </div>
+      </Card>
 
       <Card className="space-y-2">
         <h2 className="text-sm font-semibold">Avisos importantes por WhatsApp</h2>

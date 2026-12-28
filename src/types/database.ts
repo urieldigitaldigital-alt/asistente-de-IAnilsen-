@@ -124,6 +124,7 @@ export interface Database {
           sales_closing_enabled: boolean;
           auto_follow_up_enabled: boolean;
           follow_up_days: number;
+          reply_delay_minutes: number | null;
           updated_at: string;
         };
         Insert: Partial<Database["public"]["Tables"]["agent_configs"]["Row"]> & {

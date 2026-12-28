@@ -12,7 +12,9 @@ import { sendPushToClinic } from "@/lib/push";
 // responder y un cron (ver api/whatsapp/process-pending) dispara la
 // respuesta real — así el asistente no responde al instante como un bot,
 // sino con la demora natural de una persona ocupada revisando el celular.
-const REPLY_DELAY_MS = 5 * 60 * 1000;
+// Configurable por negocio en Personalización (config.reply_delay_minutes);
+// este es el default cuando no lo configuraron.
+const DEFAULT_REPLY_DELAY_MINUTES = 5;
 
 /** Meta llama a esto una vez, al configurar el webhook en developers.facebook.com, para confirmar que la URL es válida. */
 export async function GET(request: NextRequest) {
@@ -123,9 +125,10 @@ export async function POST(request: NextRequest) {
     // Debounce: si llegan más mensajes de este cliente antes de que se
     // cumpla esta hora, el próximo insert vuelve a pisar este valor más
     // adelante — el cron solo contesta cuando el cliente para de escribir.
+    const replyDelayMs = (config.reply_delay_minutes ?? DEFAULT_REPLY_DELAY_MINUTES) * 60 * 1000;
     await admin
       .from("whatsapp_sessions")
-      .update({ pending_reply_at: new Date(Date.now() + REPLY_DELAY_MS).toISOString() })
+      .update({ pending_reply_at: new Date(Date.now() + replyDelayMs).toISOString() })
       .eq("id", conversation.id);
   } catch (err) {
     console.error("Error procesando mensaje de WhatsApp:", err);
