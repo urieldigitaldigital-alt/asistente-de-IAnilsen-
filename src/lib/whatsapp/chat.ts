@@ -5,8 +5,10 @@ import { buildPersonalizedFirstMessage, findReturningCustomerOrderDetails } from
 import { buildSystemPrompt } from "@/lib/assistant/promptBuilder";
 import { buildAssistantTools } from "@/lib/assistant/tools";
 import { dispatchToolCall, type ToolHandlerContext } from "@/lib/assistant/toolHandlers";
+import { TOOL_NAMES } from "@/lib/assistant/tools";
+import { acknowledgeWithReactionSchema } from "@/lib/validation";
 import { logWhatsappMessage } from "@/lib/whatsapp/messages";
-import { sendWhatsAppMessage } from "@/lib/whatsapp/meta";
+import { sendWhatsAppMessage, sendWhatsAppReaction } from "@/lib/whatsapp/meta";
 import type { AgentConfig, BusinessType, Clinic, Database } from "@/types/database";
 
 // Haiku 4.5 confirmaba citas/pedidos por texto ("listo, quedó agendado") sin
@@ -38,6 +40,7 @@ function buildClaudeTools(businessType: BusinessType, salesClosingEnabled: boole
 
 export interface WhatsappConversation {
   id: string;
+  botPaused: boolean;
 }
 
 /** Busca (o crea) la conversación de WhatsApp para este negocio + número del cliente. */
@@ -50,20 +53,20 @@ export async function getOrCreateWhatsappSession(params: {
 
   const { data: existing } = await admin
     .from("whatsapp_sessions")
-    .select("id")
+    .select("id, bot_paused")
     .eq("clinic_id", clinicId)
     .eq("customer_phone", customerPhone)
     .maybeSingle();
-  if (existing) return { id: existing.id };
+  if (existing) return { id: existing.id, botPaused: existing.bot_paused };
 
   const { data: created, error } = await admin
     .from("whatsapp_sessions")
     .upsert({ clinic_id: clinicId, customer_phone: customerPhone }, { onConflict: "clinic_id,customer_phone" })
-    .select("id")
+    .select("id, bot_paused")
     .single();
   if (error || !created) throw error ?? new Error("No se pudo crear la conversación de WhatsApp.");
 
-  return { id: created.id };
+  return { id: created.id, botPaused: created.bot_paused };
 }
 
 /**
@@ -72,6 +75,12 @@ export async function getOrCreateWhatsappSession(params: {
  * conversación) y devuelve la respuesta final en texto, ejecutando las
  * tools que haga falta en el camino.
  */
+export interface ChatReplyResult {
+  text: string | null;
+  /** Si está presente, hay que reaccionar al último mensaje del cliente con este emoji en vez de mandar texto. */
+  reaction: string | null;
+}
+
 export async function sendChatMessage(params: {
   admin: SupabaseClient<Database>;
   clinic: Clinic;
@@ -79,7 +88,7 @@ export async function sendChatMessage(params: {
   sessionId: string;
   customerPhone: string;
   input: string;
-}): Promise<string | null> {
+}): Promise<ChatReplyResult> {
   const { admin, clinic, config, sessionId, customerPhone, input } = params;
   const anthropic = getAnthropicClient();
 
@@ -133,7 +142,18 @@ export async function sendChatMessage(params: {
 
     if (response.stop_reason !== "tool_use") {
       const textBlock = response.content.find((block) => block.type === "text");
-      return textBlock && textBlock.type === "text" ? textBlock.text : null;
+      return { text: textBlock && textBlock.type === "text" ? textBlock.text : null, reaction: null };
+    }
+
+    // Caso especial: reaccionar en vez de responder con texto. Se corta el
+    // loop acá mismo — no tiene sentido seguir pidiéndole más turnos al
+    // modelo si ya decidió que no hace falta decir nada.
+    const reactionBlock = response.content.find(
+      (block) => block.type === "tool_use" && block.name === TOOL_NAMES.acknowledgeWithReaction
+    );
+    if (reactionBlock && reactionBlock.type === "tool_use") {
+      const parsed = acknowledgeWithReactionSchema.safeParse(reactionBlock.input);
+      return { text: null, reaction: parsed.success ? parsed.data.emoji : "❤️" };
     }
 
     messages.push({ role: "assistant", content: response.content });
@@ -148,7 +168,7 @@ export async function sendChatMessage(params: {
     messages.push({ role: "user", content: toolResults });
   }
 
-  return null;
+  return { text: null, reaction: null };
 }
 
 /**
@@ -169,9 +189,16 @@ export async function replyToPendingWhatsappSession(params: {
 }): Promise<void> {
   const { admin, clinic, config, sessionId, customerPhone, credentials } = params;
 
+  // El dueño puede pausar el bot en una conversación puntual para contestar
+  // a mano — mientras está pausada, nunca llega acá (ver api/whatsapp/webhook,
+  // que no programa pending_reply_at si está pausada), pero por las dudas de
+  // una carrera (justo la pausó mientras ya estaba programada) lo chequeamos de nuevo.
+  const { data: session } = await admin.from("whatsapp_sessions").select("bot_paused").eq("id", sessionId).maybeSingle();
+  if (session?.bot_paused) return;
+
   const { data: lastMessage } = await admin
     .from("whatsapp_messages")
-    .select("role, body")
+    .select("role, body, wa_message_id")
     .eq("session_id", sessionId)
     .order("created_at", { ascending: false })
     .limit(1)
@@ -186,7 +213,27 @@ export async function replyToPendingWhatsappSession(params: {
     customerPhone,
     input: lastMessage.body,
   });
-  const replyText = reply ?? "Gracias por tu mensaje. En breve te contestamos.";
+
+  if (reply.reaction) {
+    if (lastMessage.wa_message_id) {
+      await sendWhatsAppReaction({
+        phoneNumberId: credentials.metaPhoneNumberId,
+        accessToken: credentials.metaAccessToken,
+        to: customerPhone,
+        messageId: lastMessage.wa_message_id,
+        emoji: reply.reaction,
+      });
+      await logWhatsappMessage(admin, {
+        clinicId: clinic.id,
+        sessionId,
+        role: "assistant",
+        body: `(reaccionó con ${reply.reaction})`,
+      });
+    }
+    return;
+  }
+
+  const replyText = reply.text ?? "Gracias por tu mensaje. En breve te contestamos.";
 
   await logWhatsappMessage(admin, {
     clinicId: clinic.id,

@@ -35,6 +35,40 @@ export async function sendWhatsAppMessage(params: SendWhatsAppMessageParams): Pr
   }
 }
 
+export interface SendWhatsAppReactionParams {
+  phoneNumberId: string;
+  accessToken: string;
+  to: string;
+  /** wamid del mensaje del cliente al que se reacciona. */
+  messageId: string;
+  emoji: string;
+}
+
+/** Reacciona con un emoji a un mensaje del cliente, en vez de mandar un mensaje de texto — para despedidas/agradecimientos donde no hace falta responder. */
+export async function sendWhatsAppReaction(params: SendWhatsAppReactionParams): Promise<void> {
+  const { phoneNumberId, accessToken, to, messageId, emoji } = params;
+  const url = `https://graph.facebook.com/${GRAPH_API_VERSION}/${phoneNumberId}/messages`;
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      messaging_product: "whatsapp",
+      to: to.replace(/^\+/, "").replace(/\s+/g, ""),
+      type: "reaction",
+      reaction: { message_id: messageId, emoji },
+    }),
+  });
+
+  if (!response.ok) {
+    const text = await response.text().catch(() => "");
+    throw new Error(`Meta rechazó la reacción de WhatsApp (${response.status}): ${text.slice(0, 300)}`);
+  }
+}
+
 export interface MetaInboundMessage {
   phoneNumberId: string;
   from: string;

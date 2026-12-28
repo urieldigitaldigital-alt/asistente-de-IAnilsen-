@@ -119,6 +119,16 @@ export const orderStatusInquirySchema = z.object({
   detail: z.string().min(1),
 });
 
+export const paymentRetryRequestSchema = z.object({
+  customerName: z.string().optional(),
+  customerPhone: z.string().min(1),
+  detail: z.string().min(1),
+});
+
+export const acknowledgeWithReactionSchema = z.object({
+  emoji: z.string().min(1).default("❤️"),
+});
+
 // ---------------------------------------------------------------------------
 // Personalización (formularios del panel)
 // ---------------------------------------------------------------------------

@@ -6,6 +6,7 @@ export type WhatsappMessageRole = "customer" | "assistant" | "business";
 export type WhatsappConnectionMethod = "manual" | "oauth";
 export type ClosedClientStatus = "nuevo" | "en_onboarding" | "activo";
 export type LeadInterestLevel = "sin_evaluar" | "interesado" | "no_interesado";
+export type WhatsappSessionCategory = "pago_rechazado" | "compra_mayorista" | "retraso_pedido";
 export type BusinessType = "citas" | "pedidos" | "restaurante" | "inmobiliaria" | "llamadas";
 export type OrderType = "pickup" | "delivery";
 export type OrderStatus = "recibido" | "en_preparacion" | "listo" | "entregado" | "cancelado";
@@ -199,6 +200,8 @@ export interface Database {
           last_message_at: string;
           pending_reply_at: string | null;
           followed_up_at: string | null;
+          bot_paused: boolean;
+          category: WhatsappSessionCategory | null;
           updated_at: string;
           created_at: string;
         };

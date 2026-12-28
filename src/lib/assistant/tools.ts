@@ -14,6 +14,8 @@ export const TOOL_NAMES = {
   updateLeadInterest: "updateLeadInterest",
   bulkPurchaseInterest: "bulkPurchaseInterest",
   orderStatusInquiry: "orderStatusInquiry",
+  paymentRetryRequest: "paymentRetryRequest",
+  acknowledgeWithReaction: "acknowledgeWithReaction",
 } as const;
 
 export interface AssistantTool {
@@ -93,6 +95,40 @@ const ORDER_STATUS_INQUIRY_TOOL: AssistantTool = {
         detail: { type: "string", description: "Qué pedido/pack es y cualquier otro dato relevante que haya mencionado." },
       },
       required: ["customerPhone", "detail"],
+    },
+  },
+};
+
+const PAYMENT_RETRY_REQUEST_TOOL: AssistantTool = {
+  type: "function",
+  function: {
+    name: TOOL_NAMES.paymentRetryRequest,
+    description:
+      "Registra que a un cliente le rechazaron un pago y le pasaste un link de pago alternativo, para que el equipo pueda hacerle seguimiento. Llamala recién cuando ya le hayas pasado el link de pago.",
+    parameters: {
+      type: "object",
+      properties: {
+        customerName: { type: "string", description: "Nombre completo del cliente." },
+        customerPhone: { type: "string", description: "Teléfono del cliente." },
+        detail: { type: "string", description: "Qué pack/monto es y el link de pago que le pasaste." },
+      },
+      required: ["customerPhone", "detail"],
+    },
+  },
+};
+
+const ACKNOWLEDGE_WITH_REACTION_TOOL: AssistantTool = {
+  type: "function",
+  function: {
+    name: TOOL_NAMES.acknowledgeWithReaction,
+    description:
+      "Usala EN VEZ DE escribir texto cuando el cliente se está despidiendo o agradeciendo (\"gracias\", \"buenas tardes\", \"chau\", \"dale, gracias\", etc.) y no hizo ninguna pregunta ni dejó nada pendiente — reacciona a su último mensaje con un emoji en vez de mandar otro mensaje de texto, para sonar más natural. No la uses si el cliente preguntó algo o si todavía falta confirmar o resolver algo.",
+    parameters: {
+      type: "object",
+      properties: {
+        emoji: { type: "string", description: "Emoji de la reacción, por ejemplo ❤️ o 👍. Si no estás seguro, usá ❤️." },
+      },
+      required: ["emoji"],
     },
   },
 };
@@ -337,6 +373,8 @@ export function buildAssistantTools(params: BuildToolsParams = {}): AssistantToo
     UPDATE_LEAD_INTEREST_TOOL,
     BULK_PURCHASE_INTEREST_TOOL,
     ORDER_STATUS_INQUIRY_TOOL,
+    PAYMENT_RETRY_REQUEST_TOOL,
+    ACKNOWLEDGE_WITH_REACTION_TOOL,
     {
       type: "function",
       function: {

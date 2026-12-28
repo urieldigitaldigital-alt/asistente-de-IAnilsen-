@@ -1,13 +1,24 @@
 "use client";
 
-import { ChatsCircleIcon, PaperPlaneRightIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, ChatsCircleIcon, PauseCircleIcon, PaperPlaneRightIcon, PlayCircleIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
-import { sendWhatsappReplyAction, updateWhatsappInterestAction, updateWhatsappStatusAction } from "@/actions/whatsapp";
+import {
+  sendWhatsappReplyAction,
+  toggleWhatsappBotPausedAction,
+  updateWhatsappInterestAction,
+  updateWhatsappStatusAction,
+} from "@/actions/whatsapp";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { createClient } from "@/lib/supabase/client";
-import type { LeadInterestLevel, WhatsappConversationStatus, WhatsappMessage, WhatsappSession } from "@/types/database";
+import type {
+  LeadInterestLevel,
+  WhatsappConversationStatus,
+  WhatsappMessage,
+  WhatsappSession,
+  WhatsappSessionCategory,
+} from "@/types/database";
 
 const STATUS_CONFIG: Record<WhatsappConversationStatus, { label: string; tone: "neutral" | "warning" | "success" }> = {
   active: { label: "Activa", tone: "neutral" },
@@ -21,14 +32,23 @@ const INTEREST_CONFIG: Record<LeadInterestLevel, { label: string; tone: "neutral
   no_interesado: { label: "No interesado", tone: "danger" },
 };
 
-type InboxFilter = "all" | "interesado" | "no_interesado" | "con_seguimiento";
+type InboxFilter = "all" | "interesado" | "no_interesado" | "con_seguimiento" | WhatsappSessionCategory;
 
 const FILTER_TABS: { value: InboxFilter; label: string }[] = [
   { value: "all", label: "Todas" },
+  { value: "pago_rechazado", label: "Pagos rechazados" },
+  { value: "compra_mayorista", label: "Mayoristas" },
+  { value: "retraso_pedido", label: "Retrasos de pedido" },
   { value: "interesado", label: "Interesados" },
   { value: "no_interesado", label: "No interesados" },
   { value: "con_seguimiento", label: "Con seguimiento" },
 ];
+
+const CATEGORY_LABEL: Record<WhatsappSessionCategory, string> = {
+  pago_rechazado: "Pago rechazado",
+  compra_mayorista: "Mayorista",
+  retraso_pedido: "Retraso de pedido",
+};
 
 const ROLE_LABEL: Record<WhatsappMessage["role"], string> = {
   customer: "Cliente",
@@ -175,6 +195,15 @@ export function WhatsAppInbox({
     });
   };
 
+  const handlePauseToggle = () => {
+    if (!selectedId || !selected) return;
+    const next = !selected.bot_paused;
+    setConversations((prev) => prev.map((c) => (c.id === selectedId ? { ...c, bot_paused: next } : c)));
+    startTransition(() => {
+      toggleWhatsappBotPausedAction(selectedId, next);
+    });
+  };
+
   const handleSend = () => {
     const body = replyText.trim();
     if (!body || !selectedId || isSending) return;
@@ -207,6 +236,10 @@ export function WhatsAppInbox({
         return c.interest_level === "no_interesado";
       case "con_seguimiento":
         return c.followed_up_at !== null;
+      case "pago_rechazado":
+      case "compra_mayorista":
+      case "retraso_pedido":
+        return c.category === filter;
       default:
         return true;
     }
@@ -232,7 +265,11 @@ export function WhatsAppInbox({
       </div>
 
       <div className="flex min-h-0 flex-1 overflow-hidden rounded-xl border border-border bg-surface">
-        <div className="w-full max-w-xs shrink-0 overflow-y-auto border-r border-border">
+        <div
+          className={`w-full shrink-0 overflow-y-auto border-border md:block md:max-w-xs md:border-r ${
+            selectedId ? "hidden" : "block"
+          }`}
+        >
           {filteredConversations.length === 0 ? (
             <p className="p-4 text-sm text-muted">No hay conversaciones en este filtro.</p>
           ) : (
@@ -259,6 +296,8 @@ export function WhatsAppInbox({
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Badge tone={config.tone}>{config.label}</Badge>
+                      {conversation.bot_paused && <Badge tone="warning">Pausado</Badge>}
+                      {conversation.category && <Badge tone="neutral">{CATEGORY_LABEL[conversation.category]}</Badge>}
                       {conversation.interest_level !== "sin_evaluar" && <Badge tone={interest.tone}>{interest.label}</Badge>}
                       {conversation.followed_up_at && <Badge tone="neutral">Seguimiento enviado</Badge>}
                       {isNewPatient !== undefined && (
@@ -274,16 +313,25 @@ export function WhatsAppInbox({
           )}
         </div>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className={`min-w-0 flex-1 flex-col ${selectedId ? "flex" : "hidden md:flex"}`}>
         {selected ? (
           <>
-            <div className="flex items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3">
               <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(null)}
+                  className="-ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/5 md:hidden"
+                  aria-label="Volver a la lista"
+                >
+                  <ArrowLeftIcon size={18} />
+                </button>
                 <Avatar label={selected.customer_name || selected.customer_phone} size="sm" />
                 <div>
                   <p className="text-sm font-semibold">{selected.customer_name || selected.customer_phone}</p>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <p className="text-xs text-muted">{selected.customer_phone}</p>
+                    {selected.category && <Badge tone="neutral">{CATEGORY_LABEL[selected.category]}</Badge>}
                     {isNewPatientBySession[selected.id] !== undefined && (
                       <Badge tone={isNewPatientBySession[selected.id] ? "success" : "neutral"}>
                         {isNewPatientBySession[selected.id] ? "Cliente nuevo" : "Cliente existente"}
@@ -293,6 +341,19 @@ export function WhatsAppInbox({
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handlePauseToggle}
+                  disabled={isPending}
+                  className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
+                    selected.bot_paused
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border text-muted hover:bg-black/5 dark:hover:bg-white/5"
+                  }`}
+                >
+                  {selected.bot_paused ? <PlayCircleIcon size={16} weight="fill" /> : <PauseCircleIcon size={16} weight="fill" />}
+                  {selected.bot_paused ? "Reanudar bot" : "Pausar bot"}
+                </button>
                 <select
                   value={selected.interest_level}
                   disabled={isPending}

@@ -76,6 +76,41 @@ export async function updateWhatsappInterestAction(sessionId: string, interestLe
   revalidatePath("/whatsapp");
 }
 
+/**
+ * Pausa o reanuda al asistente en una conversación puntual, para que el
+ * dueño pueda contestar a mano sin que el bot se meta — ver también
+ * api/whatsapp/webhook, que no programa pending_reply_at mientras está
+ * pausada. Al pausar, cancela cualquier respuesta automática ya programada.
+ * Al reanudar, si el último mensaje es del cliente y quedó sin contestar,
+ * programa la respuesta para que el bot retome.
+ */
+export async function toggleWhatsappBotPausedAction(sessionId: string, paused: boolean): Promise<void> {
+  const supabase = await createClient();
+
+  if (paused) {
+    await supabase.from("whatsapp_sessions").update({ bot_paused: true, pending_reply_at: null }).eq("id", sessionId);
+    revalidatePath("/whatsapp");
+    return;
+  }
+
+  const { data: lastMessage } = await supabase
+    .from("whatsapp_messages")
+    .select("role")
+    .eq("session_id", sessionId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  await supabase
+    .from("whatsapp_sessions")
+    .update({
+      bot_paused: false,
+      pending_reply_at: lastMessage?.role === "customer" ? new Date().toISOString() : null,
+    })
+    .eq("id", sessionId);
+  revalidatePath("/whatsapp");
+}
+
 export interface SendWhatsappReplyState {
   error: string | null;
 }

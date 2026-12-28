@@ -122,14 +122,20 @@ export async function POST(request: NextRequest) {
       url: "/whatsapp",
     }).catch((err) => console.error("No se pudo enviar la notificación push del mensaje nuevo:", err));
 
-    // Debounce: si llegan más mensajes de este cliente antes de que se
-    // cumpla esta hora, el próximo insert vuelve a pisar este valor más
-    // adelante — el cron solo contesta cuando el cliente para de escribir.
-    const replyDelayMs = (config.reply_delay_minutes ?? DEFAULT_REPLY_DELAY_MINUTES) * 60 * 1000;
-    await admin
-      .from("whatsapp_sessions")
-      .update({ pending_reply_at: new Date(Date.now() + replyDelayMs).toISOString() })
-      .eq("id", conversation.id);
+    // Si el dueño pausó el bot en esta conversación para contestar a mano,
+    // no programamos ninguna respuesta automática — seguimos guardando el
+    // mensaje y avisando por push, pero el bot no interviene hasta que la
+    // despausen (ver toggleWhatsappBotPausedAction).
+    if (!conversation.botPaused) {
+      // Debounce: si llegan más mensajes de este cliente antes de que se
+      // cumpla esta hora, el próximo insert vuelve a pisar este valor más
+      // adelante — el cron solo contesta cuando el cliente para de escribir.
+      const replyDelayMs = (config.reply_delay_minutes ?? DEFAULT_REPLY_DELAY_MINUTES) * 60 * 1000;
+      await admin
+        .from("whatsapp_sessions")
+        .update({ pending_reply_at: new Date(Date.now() + replyDelayMs).toISOString() })
+        .eq("id", conversation.id);
+    }
   } catch (err) {
     console.error("Error procesando mensaje de WhatsApp:", err);
     await sendFallback("Estamos teniendo un problema técnico. En breve te contesta alguien del equipo.");

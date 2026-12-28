@@ -23,6 +23,7 @@ import {
   getPropertiesSchema,
   logInquirySchema,
   orderStatusInquirySchema,
+  paymentRetryRequestSchema,
   requestHumanHandoffSchema,
   reserveTableSchema,
   scheduleVisitSchema,
@@ -81,6 +82,12 @@ async function notifyOwnerByWhatsApp(ctx: ToolHandlerContext, body: string): Pro
   } catch (err) {
     console.error("No se pudo avisar por WhatsApp al dueño del negocio:", err);
   }
+}
+
+/** Etiqueta la conversación para que se pueda filtrar por sección en el inbox de WhatsApp. */
+async function setSessionCategory(ctx: ToolHandlerContext, category: Database["public"]["Tables"]["whatsapp_sessions"]["Row"]["category"]): Promise<void> {
+  if (!ctx.whatsappSessionId) return;
+  await ctx.admin.from("whatsapp_sessions").update({ category }).eq("id", ctx.whatsappSessionId);
 }
 
 function findServiceDuration(config: AgentConfig, treatment?: string): number {
@@ -579,6 +586,8 @@ async function handleBulkPurchaseInterest(ctx: ToolHandlerContext, rawArgs: unkn
   const data = parsed.data;
   const who = data.customerName ? `${data.customerName} (${data.customerPhone})` : data.customerPhone;
 
+  await setSessionCategory(ctx, "compra_mayorista");
+
   await sendPushToClinic(ctx.admin, ctx.clinic.id, {
     title: "🛒 Consulta de compra al por mayor",
     body: `${who}: ${data.detail}`,
@@ -602,6 +611,8 @@ async function handleOrderStatusInquiry(ctx: ToolHandlerContext, rawArgs: unknow
     .filter(Boolean)
     .join(", ");
 
+  await setSessionCategory(ctx, "retraso_pedido");
+
   await sendPushToClinic(ctx.admin, ctx.clinic.id, {
     title: "📦 Consulta de estado de pedido retrasado",
     body: `${who}: ${data.detail}${extra ? ` — ${extra}` : ""}`,
@@ -609,6 +620,28 @@ async function handleOrderStatusInquiry(ctx: ToolHandlerContext, rawArgs: unknow
   }).catch((err) => console.error("No se pudo enviar la notificación push de estado de pedido:", err));
 
   await notifyOwnerByWhatsApp(ctx, `📦 Consulta de estado de pedido retrasado de ${who}: ${data.detail}${extra ? ` — ${extra}` : ""}`);
+
+  return "Avisado al equipo.";
+}
+
+/** Avisa al dueño que un cliente con el pago rechazado recibió un link de pago alternativo. */
+async function handlePaymentRetryRequest(ctx: ToolHandlerContext, rawArgs: unknown): Promise<string> {
+  const parsed = paymentRetryRequestSchema.safeParse(rawArgs);
+  if (!parsed.success) {
+    return "Necesito al menos el teléfono del cliente y el detalle del pago para avisarle al equipo.";
+  }
+  const data = parsed.data;
+  const who = data.customerName ? `${data.customerName} (${data.customerPhone})` : data.customerPhone;
+
+  await setSessionCategory(ctx, "pago_rechazado");
+
+  await sendPushToClinic(ctx.admin, ctx.clinic.id, {
+    title: "💳 Pago rechazado — link alternativo enviado",
+    body: `${who}: ${data.detail}`,
+    url: "/whatsapp",
+  }).catch((err) => console.error("No se pudo enviar la notificación push de pago rechazado:", err));
+
+  await notifyOwnerByWhatsApp(ctx, `💳 Pago rechazado, le pasamos link alternativo a ${who}: ${data.detail}`);
 
   return "Avisado al equipo.";
 }
@@ -666,6 +699,8 @@ export async function dispatchToolCall(ctx: ToolHandlerContext, name: string, ra
       return handleBulkPurchaseInterest(ctx, rawArgs);
     case TOOL_NAMES.orderStatusInquiry:
       return handleOrderStatusInquiry(ctx, rawArgs);
+    case TOOL_NAMES.paymentRetryRequest:
+      return handlePaymentRetryRequest(ctx, rawArgs);
     default:
       return `Tool no reconocida: ${name}`;
   }
