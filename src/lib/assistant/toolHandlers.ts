@@ -87,7 +87,14 @@ async function notifyOwnerByWhatsApp(ctx: ToolHandlerContext, body: string): Pro
 /** Etiqueta la conversación para que se pueda filtrar por sección en el inbox de WhatsApp. */
 async function setSessionCategory(ctx: ToolHandlerContext, category: Database["public"]["Tables"]["whatsapp_sessions"]["Row"]["category"]): Promise<void> {
   if (!ctx.whatsappSessionId) return;
-  await ctx.admin.from("whatsapp_sessions").update({ category }).eq("id", ctx.whatsappSessionId);
+  // No interrumpe el resto de la tool si la columna `category` todavía no
+  // existe en la base (falta correr la migración 0038) — es solo una
+  // etiqueta para filtrar el inbox, no algo de lo que dependa la respuesta.
+  try {
+    await ctx.admin.from("whatsapp_sessions").update({ category }).eq("id", ctx.whatsappSessionId);
+  } catch (err) {
+    console.error("No se pudo categorizar la conversación (¿falta la migración 0038?):", err);
+  }
 }
 
 function findServiceDuration(config: AgentConfig, treatment?: string): number {

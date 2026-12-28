@@ -51,22 +51,27 @@ export async function getOrCreateWhatsappSession(params: {
 }): Promise<WhatsappConversation> {
   const { clinicId, customerPhone, admin } = params;
 
+  // select("*") en vez de nombrar bot_paused a mano: mientras la migración
+  // 0038 no esté aplicada en la base, esa columna no existe todavía — pedirla
+  // por nombre rompería la consulta entera (y con ella, cada mensaje de
+  // WhatsApp). Así, sin la columna, simplemente no viene en el resultado y
+  // seguimos andando como si nunca se hubiera pausado nada.
   const { data: existing } = await admin
     .from("whatsapp_sessions")
-    .select("id, bot_paused")
+    .select("*")
     .eq("clinic_id", clinicId)
     .eq("customer_phone", customerPhone)
     .maybeSingle();
-  if (existing) return { id: existing.id, botPaused: existing.bot_paused };
+  if (existing) return { id: existing.id, botPaused: existing.bot_paused ?? false };
 
   const { data: created, error } = await admin
     .from("whatsapp_sessions")
     .upsert({ clinic_id: clinicId, customer_phone: customerPhone }, { onConflict: "clinic_id,customer_phone" })
-    .select("id, bot_paused")
+    .select("*")
     .single();
   if (error || !created) throw error ?? new Error("No se pudo crear la conversación de WhatsApp.");
 
-  return { id: created.id, botPaused: created.bot_paused };
+  return { id: created.id, botPaused: created.bot_paused ?? false };
 }
 
 /**
@@ -193,7 +198,7 @@ export async function replyToPendingWhatsappSession(params: {
   // a mano — mientras está pausada, nunca llega acá (ver api/whatsapp/webhook,
   // que no programa pending_reply_at si está pausada), pero por las dudas de
   // una carrera (justo la pausó mientras ya estaba programada) lo chequeamos de nuevo.
-  const { data: session } = await admin.from("whatsapp_sessions").select("bot_paused").eq("id", sessionId).maybeSingle();
+  const { data: session } = await admin.from("whatsapp_sessions").select("*").eq("id", sessionId).maybeSingle();
   if (session?.bot_paused) return;
 
   const { data: lastMessage } = await admin
