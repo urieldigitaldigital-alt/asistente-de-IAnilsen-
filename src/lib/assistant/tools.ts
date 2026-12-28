@@ -12,6 +12,7 @@ export const TOOL_NAMES = {
   logInquiry: "logInquiry",
   closeClient: "closeClient",
   updateLeadInterest: "updateLeadInterest",
+  bulkPurchaseInterest: "bulkPurchaseInterest",
 } as const;
 
 export interface AssistantTool {
@@ -52,6 +53,24 @@ const CLOSE_CLIENT_TOOL: AssistantTool = {
         },
       },
       required: ["clientName", "clientPhone", "service"],
+    },
+  },
+};
+
+const BULK_PURCHASE_INTEREST_TOOL: AssistantTool = {
+  type: "function",
+  function: {
+    name: TOOL_NAMES.bulkPurchaseInterest,
+    description:
+      "Avisa al dueño del negocio que un cliente está preguntando por una compra al por mayor/mayorista, para que alguien del equipo lo contacte directamente. Llamala en cuanto detectes esa intención — no esperes a tener todos los datos, pero sumá los que tengas.",
+    parameters: {
+      type: "object",
+      properties: {
+        customerName: { type: "string", description: "Nombre del cliente, si lo dio." },
+        customerPhone: { type: "string", description: "Teléfono del cliente." },
+        detail: { type: "string", description: "Qué quiere comprar y en qué cantidad, según lo que haya dicho el cliente." },
+      },
+      required: ["customerPhone", "detail"],
     },
   },
 };
@@ -294,6 +313,7 @@ export function buildAssistantTools(params: BuildToolsParams = {}): AssistantToo
     ...domainTools(businessType),
     ...(businessType === "citas" && salesClosingEnabled ? [CLOSE_CLIENT_TOOL] : []),
     UPDATE_LEAD_INTEREST_TOOL,
+    BULK_PURCHASE_INTEREST_TOOL,
     {
       type: "function",
       function: {

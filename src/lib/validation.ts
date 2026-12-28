@@ -104,6 +104,12 @@ export const updateLeadInterestSchema = z.object({
   level: z.enum(["interesado", "no_interesado"]),
 });
 
+export const bulkPurchaseInterestSchema = z.object({
+  customerName: z.string().optional(),
+  customerPhone: z.string().min(1),
+  detail: z.string().min(1),
+});
+
 // ---------------------------------------------------------------------------
 // Personalización (formularios del panel)
 // ---------------------------------------------------------------------------

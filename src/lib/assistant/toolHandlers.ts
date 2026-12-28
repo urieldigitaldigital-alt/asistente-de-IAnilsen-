@@ -15,6 +15,7 @@ import { getOwnWhatsappCredentials } from "@/lib/whatsapp/credentials";
 import { sendWhatsAppMessage } from "@/lib/whatsapp/meta";
 import {
   bookAppointmentSchema,
+  bulkPurchaseInterestSchema,
   cancelAppointmentSchema,
   checkAvailabilitySchema,
   closeClientSchema,
@@ -568,6 +569,26 @@ async function handleUpdateLeadInterest(ctx: ToolHandlerContext, rawArgs: unknow
   return JSON.stringify({ updated: true });
 }
 
+/** Avisa al dueño (push al navegador + WhatsApp si tiene owner_notification_phone cargado) que un cliente pregunta por una compra al por mayor. */
+async function handleBulkPurchaseInterest(ctx: ToolHandlerContext, rawArgs: unknown): Promise<string> {
+  const parsed = bulkPurchaseInterestSchema.safeParse(rawArgs);
+  if (!parsed.success) {
+    return "Necesito al menos el teléfono del cliente y qué quiere comprar para avisarle al equipo.";
+  }
+  const data = parsed.data;
+  const who = data.customerName ? `${data.customerName} (${data.customerPhone})` : data.customerPhone;
+
+  await sendPushToClinic(ctx.admin, ctx.clinic.id, {
+    title: "🛒 Consulta de compra al por mayor",
+    body: `${who}: ${data.detail}`,
+    url: "/whatsapp",
+  }).catch((err) => console.error("No se pudo enviar la notificación push de compra mayorista:", err));
+
+  await notifyOwnerByWhatsApp(ctx, `🛒 Consulta de compra al por mayor de ${who}: ${data.detail}`);
+
+  return "Avisado al equipo.";
+}
+
 function handleGetClinicInfo(ctx: ToolHandlerContext): string {
   const info = ctx.config.clinic_info;
   return JSON.stringify({
@@ -617,6 +638,8 @@ export async function dispatchToolCall(ctx: ToolHandlerContext, name: string, ra
       return handleCloseClient(ctx, rawArgs);
     case TOOL_NAMES.updateLeadInterest:
       return handleUpdateLeadInterest(ctx, rawArgs);
+    case TOOL_NAMES.bulkPurchaseInterest:
+      return handleBulkPurchaseInterest(ctx, rawArgs);
     default:
       return `Tool no reconocida: ${name}`;
   }
