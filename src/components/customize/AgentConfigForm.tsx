@@ -163,26 +163,25 @@ export function AgentConfigForm({ clinic, config }: { clinic: Clinic; config: Ag
         </Card>
       )}
 
-      {businessType === "citas" && (
-        <Card className="space-y-2">
-          <h2 className="text-sm font-semibold">Avisos de nuevas citas por WhatsApp</h2>
-          <p className="text-sm text-muted">
-            Además de la notificación push del navegador, te podemos avisar por WhatsApp al instante cada vez que se
-            agende una cita — es más confiable para que te llegue al celular. Completá tu número con código de país
-            (ej. +5491122334455) o dejalo vacío para no recibir este aviso.
-          </p>
-          <div className="max-w-xs">
-            <Label htmlFor="owner_notification_phone">Tu WhatsApp</Label>
-            <Input
-              id="owner_notification_phone"
-              type="tel"
-              placeholder="+5491122334455"
-              value={ownerNotificationPhone}
-              onChange={(e) => setOwnerNotificationPhone(e.target.value)}
-            />
-          </div>
-        </Card>
-      )}
+      <Card className="space-y-2">
+        <h2 className="text-sm font-semibold">Avisos importantes por WhatsApp</h2>
+        <p className="text-sm text-muted">
+          Además de la notificación push del navegador, te podemos avisar por WhatsApp al instante cuando pase algo
+          que necesita tu atención (una cita nueva, un cliente cerrado, una consulta de compra al por mayor, etc.) —
+          es más confiable para que te llegue al celular. Completá tu número con código de país (ej. +5491122334455)
+          o dejalo vacío para no recibir estos avisos.
+        </p>
+        <div className="max-w-xs">
+          <Label htmlFor="owner_notification_phone">Tu WhatsApp</Label>
+          <Input
+            id="owner_notification_phone"
+            type="tel"
+            placeholder="+5491122334455"
+            value={ownerNotificationPhone}
+            onChange={(e) => setOwnerNotificationPhone(e.target.value)}
+          />
+        </div>
+      </Card>
 
       {businessType === "citas" && (
         <Card className="space-y-2">
