@@ -1,16 +1,19 @@
 "use client";
 
-import { ArrowLeftIcon, ChatsCircleIcon, PauseCircleIcon, PaperPlaneRightIcon, PlayCircleIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, ChatsCircleIcon, PauseCircleIcon, PaperPlaneRightIcon, PlayCircleIcon, PlusCircleIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 import {
   sendWhatsappReplyAction,
+  startWhatsappConversationAction,
   toggleWhatsappBotPausedAction,
   updateWhatsappInterestAction,
   updateWhatsappStatusAction,
 } from "@/actions/whatsapp";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Input, Label } from "@/components/ui/Input";
 import { createClient } from "@/lib/supabase/client";
 import type {
   LeadInterestLevel,
@@ -103,6 +106,12 @@ export function WhatsAppInbox({
   const [replyText, setReplyText] = useState("");
   const [sendError, setSendError] = useState<string | null>(null);
   const [isSending, startSending] = useTransition();
+  const [isNewChatOpen, setIsNewChatOpen] = useState(false);
+  const [newChatPhone, setNewChatPhone] = useState("");
+  const [newChatName, setNewChatName] = useState("");
+  const [newChatMessage, setNewChatMessage] = useState("");
+  const [newChatError, setNewChatError] = useState<string | null>(null);
+  const [isStartingChat, startChat] = useTransition();
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const supabase = useMemo(() => createClient(), []);
@@ -218,13 +227,111 @@ export function WhatsAppInbox({
     });
   };
 
+  const handleStartChat = () => {
+    const phone = newChatPhone.trim();
+    const body = newChatMessage.trim();
+    if (!phone || !body || isStartingChat) return;
+    setNewChatError(null);
+    startChat(async () => {
+      const result = await startWhatsappConversationAction(phone, newChatName.trim(), body);
+      if (result.error) {
+        setNewChatError(result.error);
+        return;
+      }
+      if (result.sessionId) setSelectedId(result.sessionId);
+      setIsNewChatOpen(false);
+      setNewChatPhone("");
+      setNewChatName("");
+      setNewChatMessage("");
+    });
+  };
+
+  const newChatPanel = isNewChatOpen ? (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="w-full max-w-sm rounded-xl border border-border bg-surface p-4 shadow-lg">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-semibold">Nuevo chat</h2>
+          <button
+            type="button"
+            onClick={() => setIsNewChatOpen(false)}
+            className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/5"
+            aria-label="Cerrar"
+          >
+            <XIcon size={16} />
+          </button>
+        </div>
+        <p className="mb-3 text-xs text-muted">
+          Escribile primero a un número que todavía no te contactó por WhatsApp. Si no tenés una plantilla aprobada
+          por Meta para este caso, es probable que el envío sea rechazado.
+        </p>
+        <div className="space-y-3">
+          <div>
+            <Label htmlFor="new_chat_phone">Número (con código de país)</Label>
+            <Input
+              id="new_chat_phone"
+              type="text"
+              placeholder="+5491122334455"
+              value={newChatPhone}
+              onChange={(e) => setNewChatPhone(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="new_chat_name">Nombre (opcional)</Label>
+            <Input
+              id="new_chat_name"
+              type="text"
+              placeholder="María"
+              value={newChatName}
+              onChange={(e) => setNewChatName(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="new_chat_message">Mensaje</Label>
+            <textarea
+              id="new_chat_message"
+              value={newChatMessage}
+              onChange={(e) => setNewChatMessage(e.target.value)}
+              rows={4}
+              placeholder="Escribí el mensaje que querés mandarle"
+              className="w-full resize-none rounded-lg border border-border bg-surface px-3 py-2 text-sm placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+          </div>
+          {newChatError ? <p className="text-xs text-danger">{newChatError}</p> : null}
+          <Button
+            type="button"
+            onClick={handleStartChat}
+            disabled={isStartingChat || !newChatPhone.trim() || !newChatMessage.trim()}
+            className="w-full"
+          >
+            {isStartingChat ? "Enviando…" : "Enviar"}
+          </Button>
+        </div>
+      </div>
+    </div>
+  ) : null;
+
+  const newChatButton = (
+    <button
+      type="button"
+      onClick={() => setIsNewChatOpen(true)}
+      className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-medium text-muted hover:bg-black/5 dark:hover:bg-white/5"
+    >
+      <PlusCircleIcon size={14} weight="fill" />
+      Nuevo chat
+    </button>
+  );
+
   if (conversations.length === 0) {
     return (
-      <EmptyState
-        icon={ChatsCircleIcon}
-        title="Todavía no hay conversaciones de WhatsApp"
-        description="En cuanto un cliente te escriba, la conversación va a aparecer acá en vivo."
-      />
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
+        <div className="flex justify-end">{newChatButton}</div>
+        <EmptyState
+          icon={ChatsCircleIcon}
+          title="Todavía no hay conversaciones de WhatsApp"
+          description={'En cuanto un cliente te escriba, la conversación va a aparecer acá en vivo — o escribile vos primero con "Nuevo chat".'}
+        />
+        {newChatPanel}
+      </div>
     );
   }
 
@@ -247,22 +354,26 @@ export function WhatsAppInbox({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex flex-wrap gap-1.5">
-        {FILTER_TABS.map((tab) => (
-          <button
-            key={tab.value}
-            type="button"
-            onClick={() => setFilter(tab.value)}
-            className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-              filter === tab.value
-                ? "bg-primary text-primary-foreground"
-                : "border border-border text-muted hover:bg-black/5 dark:hover:bg-white/5"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
+          {FILTER_TABS.map((tab) => (
+            <button
+              key={tab.value}
+              type="button"
+              onClick={() => setFilter(tab.value)}
+              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                filter === tab.value
+                  ? "bg-primary text-primary-foreground"
+                  : "border border-border text-muted hover:bg-black/5 dark:hover:bg-white/5"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        {newChatButton}
       </div>
+      {newChatPanel}
 
       <div className="flex min-h-0 flex-1 overflow-hidden rounded-xl border border-border bg-surface">
         <div

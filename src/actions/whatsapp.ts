@@ -7,7 +7,7 @@ import type { LeadInterestLevel, WhatsappConversationStatus } from "@/types/data
 import { getOwnWhatsappCredentials, saveWhatsappCredentials } from "@/lib/whatsapp/credentials";
 import { logWhatsappMessage, updateConversationInterest, updateConversationStatus } from "@/lib/whatsapp/messages";
 import { checkWhatsAppConnection, sendWhatsAppMessage } from "@/lib/whatsapp/meta";
-import { whatsappCredentialsFormSchema, whatsappReplySchema } from "@/lib/validation";
+import { startWhatsappConversationSchema, whatsappCredentialsFormSchema, whatsappReplySchema } from "@/lib/validation";
 
 export interface WhatsappActionState {
   error: string | null;
@@ -151,4 +151,75 @@ export async function sendWhatsappReplyAction(sessionId: string, body: string): 
     console.error("Error enviando la respuesta manual de WhatsApp:", err);
     return { error: "No se pudo enviar el mensaje. Revisá que el Access Token de Meta en Integraciones siga vigente." };
   }
+}
+
+export interface StartWhatsappConversationState {
+  error: string | null;
+  sessionId: string | null;
+}
+
+/**
+ * Inicia desde el panel una conversación nueva de WhatsApp con un número que
+ * todavía no le escribió al bot (ej. un lead que se contactó por otro medio).
+ * A diferencia de sendWhatsappReplyAction, acá no existe la sesión todavía.
+ * Ojo: si Meta no tiene una ventana de 24hs abierta con ese número y no se
+ * manda con una plantilla aprobada, es muy probable que rechace el envío.
+ */
+export async function startWhatsappConversationAction(
+  customerPhone: string,
+  customerName: string,
+  body: string
+): Promise<StartWhatsappConversationState> {
+  const parsed = startWhatsappConversationSchema.safeParse({
+    customerPhone,
+    customerName: customerName.trim() === "" ? undefined : customerName,
+    body,
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Datos inválidos.", sessionId: null };
+  }
+
+  const supabase = await createClient();
+
+  const { data: clinic, error: clinicError } = await supabase.from("clinics").select("id").single();
+  if (clinicError || !clinic) return { error: "No se encontró el negocio del usuario.", sessionId: null };
+
+  const credentials = await getOwnWhatsappCredentials(clinic.id, supabase);
+  if (!credentials) return { error: "Conectá WhatsApp en Integraciones antes de escribir desde acá.", sessionId: null };
+
+  const { data: session, error: sessionError } = await supabase
+    .from("whatsapp_sessions")
+    .upsert(
+      { clinic_id: clinic.id, customer_phone: parsed.data.customerPhone, customer_name: parsed.data.customerName ?? null },
+      { onConflict: "clinic_id,customer_phone" }
+    )
+    .select("id")
+    .single();
+  if (sessionError || !session) {
+    console.error("Error creando la conversación nueva de WhatsApp:", sessionError);
+    return {
+      error: "No se pudo crear la conversación. Puede faltar aplicar la migración 0039 en la base de datos.",
+      sessionId: null,
+    };
+  }
+
+  try {
+    await sendWhatsAppMessage({
+      phoneNumberId: credentials.metaPhoneNumberId,
+      accessToken: credentials.metaAccessToken,
+      to: parsed.data.customerPhone,
+      body: parsed.data.body,
+    });
+  } catch (err) {
+    console.error("Error enviando el mensaje inicial de WhatsApp:", err);
+    return {
+      error:
+        "Meta rechazó el mensaje — como este número nunca te escribió, probablemente haga falta una plantilla aprobada para contactarlo por primera vez.",
+      sessionId: session.id,
+    };
+  }
+
+  await logWhatsappMessage(supabase, { clinicId: clinic.id, sessionId: session.id, role: "business", body: parsed.data.body });
+  revalidatePath("/whatsapp");
+  return { error: null, sessionId: session.id };
 }
