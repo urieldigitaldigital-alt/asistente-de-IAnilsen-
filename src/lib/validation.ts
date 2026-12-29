@@ -187,13 +187,23 @@ export const agentConfigFormSchema = z.object({
   first_message: z.string(),
   handoff_message: z.string().optional(),
   max_appointments_per_day: z.number().int().min(1).max(100).nullable().optional(),
+  // Admite uno o varios números separados por coma (ej. "+5491122334455,
+  // +5491166655114") para avisar a más de un celular por WhatsApp.
   owner_notification_phone: z
     .string()
     .nullable()
     .optional()
-    .refine((value) => !value || E164_PHONE_REGEX.test(value), {
-      message: "El WhatsApp para avisos debe tener formato internacional (ej. +5491122334455).",
-    }),
+    .refine(
+      (value) =>
+        !value ||
+        value
+          .split(",")
+          .map((p) => p.trim())
+          .every((p) => p === "" || E164_PHONE_REGEX.test(p)),
+      {
+        message: "Cada WhatsApp para avisos debe tener formato internacional (ej. +5491122334455), separados por coma si son varios.",
+      }
+    ),
   sales_closing_enabled: z.boolean().optional(),
   auto_follow_up_enabled: z.boolean().optional(),
   follow_up_days: z.number().int().min(1).max(14).optional(),

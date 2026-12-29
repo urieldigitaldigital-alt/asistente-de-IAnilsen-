@@ -193,16 +193,17 @@ export function AgentConfigForm({ clinic, config }: { clinic: Clinic; config: Ag
         <h2 className="text-sm font-semibold">Avisos importantes por WhatsApp</h2>
         <p className="text-sm text-muted">
           Además de la notificación push del navegador, te podemos avisar por WhatsApp al instante cuando pase algo
-          que necesita tu atención (una cita nueva, un cliente cerrado, una consulta de compra al por mayor, etc.) —
-          es más confiable para que te llegue al celular. Completá tu número con código de país (ej. +5491122334455)
-          o dejalo vacío para no recibir estos avisos.
+          que necesita tu atención (una cita nueva, un cliente cerrado, una consulta de compra al por mayor, un
+          pedido de hablar con una persona, etc.) — es más confiable para que te llegue al celular. Completá el
+          número con código de país (ej. +5491122334455). Si querés que le llegue a más de un celular, separalos
+          con coma (ej. +5491122334455,+5491166655114). Dejalo vacío para no recibir estos avisos.
         </p>
         <div className="max-w-xs">
           <Label htmlFor="owner_notification_phone">Tu WhatsApp</Label>
           <Input
             id="owner_notification_phone"
-            type="tel"
-            placeholder="+5491122334455"
+            type="text"
+            placeholder="+5491122334455, +5491166655114"
             value={ownerNotificationPhone}
             onChange={(e) => setOwnerNotificationPhone(e.target.value)}
           />

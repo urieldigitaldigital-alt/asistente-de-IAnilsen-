@@ -65,20 +65,26 @@ function assumeFutureIntent(date: Date, now: Date): Date {
  * Aviso por WhatsApp al dueño del negocio (no al cliente) de que pasó algo
  * importante — más confiable que el push del navegador para que llegue al
  * instante al celular. Requiere que el negocio tenga WhatsApp conectado y
- * haya cargado su propio número en Personalización; si no, no hace nada.
+ * haya cargado al menos un número en Personalización; si no, no hace nada.
+ * `owner_notification_phone` admite varios números separados por coma —
+ * se les avisa a todos, y que falle uno no frena el aviso a los demás.
  */
 async function notifyOwnerByWhatsApp(ctx: ToolHandlerContext, body: string): Promise<void> {
-  const ownerPhone = ctx.config.owner_notification_phone;
-  if (!ownerPhone) return;
+  const ownerPhones = (ctx.config.owner_notification_phone ?? "")
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (ownerPhones.length === 0) return;
   try {
     const credentials = await getOwnWhatsappCredentials(ctx.clinic.id, ctx.admin);
     if (!credentials) return;
-    await sendWhatsAppMessage({
-      phoneNumberId: credentials.metaPhoneNumberId,
-      accessToken: credentials.metaAccessToken,
-      to: ownerPhone,
-      body,
-    });
+    await Promise.all(
+      ownerPhones.map((to) =>
+        sendWhatsAppMessage({ phoneNumberId: credentials.metaPhoneNumberId, accessToken: credentials.metaAccessToken, to, body }).catch(
+          (err) => console.error(`No se pudo avisar por WhatsApp al dueño del negocio (${to}):`, err)
+        )
+      )
+    );
   } catch (err) {
     console.error("No se pudo avisar por WhatsApp al dueño del negocio:", err);
   }
@@ -667,10 +673,19 @@ function handleGetClinicInfo(ctx: ToolHandlerContext): string {
   });
 }
 
-function handleRequestHumanHandoff(ctx: ToolHandlerContext, rawArgs: unknown): string {
+async function handleRequestHumanHandoff(ctx: ToolHandlerContext, rawArgs: unknown): Promise<string> {
   const parsed = requestHumanHandoffSchema.safeParse(rawArgs);
   const reason = parsed.success ? parsed.data.reason : undefined;
   console.info(`[handoff] clinic=${ctx.clinic.id} session=${ctx.whatsappSessionId ?? "?"} reason=${reason ?? "sin especificar"}`);
+
+  await sendPushToClinic(ctx.admin, ctx.clinic.id, {
+    title: "🙋 Un cliente pidió hablar con una persona",
+    body: reason ?? "Sin motivo especificado.",
+    url: "/whatsapp",
+  }).catch((err) => console.error("No se pudo enviar la notificación push de pedido de atención humana:", err));
+
+  await notifyOwnerByWhatsApp(ctx, `🙋 Un cliente pidió hablar con alguien del equipo${reason ? `: ${reason}` : "."}`);
+
   return ctx.config.handoff_message?.trim() || "Entiendo, permítime conectarte con alguien del equipo.";
 }
 
@@ -685,7 +700,7 @@ export async function dispatchToolCall(ctx: ToolHandlerContext, name: string, ra
     case TOOL_NAMES.getClinicInfo:
       return handleGetClinicInfo(ctx);
     case TOOL_NAMES.requestHumanHandoff:
-      return handleRequestHumanHandoff(ctx, rawArgs);
+      return await handleRequestHumanHandoff(ctx, rawArgs);
     case TOOL_NAMES.getMenu:
       return handleGetMenu(ctx);
     case TOOL_NAMES.createOrder:
