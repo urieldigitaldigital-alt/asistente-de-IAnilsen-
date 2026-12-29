@@ -47,7 +47,22 @@ export async function saveAgentConfigAction(
     .from("agent_configs")
     .update(configParsed.data)
     .eq("clinic_id", clinic.id);
-  if (configError) return { error: configError.message, success: null };
+
+  if (configError) {
+    // La migración 0037 (reply_delay_minutes) puede no estar aplicada
+    // todavía en esta base — si el error es justo por esa columna, no
+    // bloqueamos el guardado de todo lo demás: reintentamos sin ese campo.
+    if (configError.message.includes("reply_delay_minutes")) {
+      const { reply_delay_minutes: _replyDelayMinutes, ...configWithoutDelay } = configParsed.data;
+      const { error: retryError } = await supabase
+        .from("agent_configs")
+        .update(configWithoutDelay)
+        .eq("clinic_id", clinic.id);
+      if (retryError) return { error: retryError.message, success: null };
+    } else {
+      return { error: configError.message, success: null };
+    }
+  }
 
   revalidatePath("/personalizacion");
   revalidatePath("/dashboard");
