@@ -59,8 +59,17 @@ export async function saveWhatsappCredentialsAction(
     revalidatePath("/integraciones");
     return { error: null, success: "WhatsApp conectado." };
   } catch (err) {
-    console.error("Error guardando las credenciales de WhatsApp.");
-    return { error: err instanceof Error ? err.message : "No se pudo conectar WhatsApp.", success: null };
+    console.error("Error guardando las credenciales de WhatsApp:", err);
+    // Los errores de Supabase/Postgrest son objetos planos (no instancias de
+    // Error), así que `err instanceof Error` no los detecta y se perdía el
+    // motivo real — acá se cubren ambos casos.
+    const message =
+      err instanceof Error
+        ? err.message
+        : typeof err === "object" && err !== null && "message" in err
+          ? String((err as { message: unknown }).message)
+          : "No se pudo conectar WhatsApp.";
+    return { error: message, success: null };
   }
 }
 
