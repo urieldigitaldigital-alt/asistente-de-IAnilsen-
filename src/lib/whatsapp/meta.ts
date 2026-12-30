@@ -35,6 +35,55 @@ export async function sendWhatsAppMessage(params: SendWhatsAppMessageParams): Pr
   }
 }
 
+export interface SendWhatsAppTemplateParams {
+  phoneNumberId: string;
+  accessToken: string;
+  to: string;
+  templateName: string;
+  languageCode: string;
+  /** Valores para las variables numeradas ({{1}}, {{2}}, ...) del cuerpo de la plantilla, en orden. */
+  bodyParams?: string[];
+}
+
+/**
+ * Envía un mensaje de plantilla aprobada por Meta — a diferencia de
+ * sendWhatsAppMessage (texto libre), esta es la única forma permitida de
+ * que el NEGOCIO inicie una conversación con un cliente que no le escribió
+ * primero (o que no contestó en las últimas 24hs). Uso: recuperación de
+ * carritos abandonados de Shopify.
+ */
+export async function sendWhatsAppTemplateMessage(params: SendWhatsAppTemplateParams): Promise<void> {
+  const { phoneNumberId, accessToken, to, templateName, languageCode, bodyParams } = params;
+  const url = `https://graph.facebook.com/${GRAPH_API_VERSION}/${phoneNumberId}/messages`;
+
+  const components = bodyParams?.length
+    ? [{ type: "body", parameters: bodyParams.map((text) => ({ type: "text", text })) }]
+    : undefined;
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      messaging_product: "whatsapp",
+      to: to.replace(/^\+/, "").replace(/\s+/g, ""),
+      type: "template",
+      template: {
+        name: templateName,
+        language: { code: languageCode },
+        ...(components ? { components } : {}),
+      },
+    }),
+  });
+
+  if (!response.ok) {
+    const text = await response.text().catch(() => "");
+    throw new Error(`Meta rechazó el envío de la plantilla de WhatsApp (${response.status}): ${text.slice(0, 300)}`);
+  }
+}
+
 export interface SendWhatsAppReactionParams {
   phoneNumberId: string;
   accessToken: string;

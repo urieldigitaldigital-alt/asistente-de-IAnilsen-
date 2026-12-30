@@ -231,6 +231,45 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["whatsapp_messages"]["Row"]>;
         Relationships: [];
       };
+      shopify_credentials: {
+        Row: {
+          clinic_id: string;
+          shop_domain: string;
+          access_token_encrypted: string;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["shopify_credentials"]["Row"]> & {
+          clinic_id: string;
+          shop_domain: string;
+          access_token_encrypted: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["shopify_credentials"]["Row"]>;
+        Relationships: [];
+      };
+      abandoned_checkouts: {
+        Row: {
+          id: string;
+          clinic_id: string;
+          shopify_checkout_id: number;
+          customer_name: string | null;
+          customer_phone: string | null;
+          customer_email: string | null;
+          total_price: number | null;
+          currency: string | null;
+          checkout_url: string | null;
+          abandoned_at: string;
+          whatsapp_sent_at: string | null;
+          recovered_at: string | null;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["abandoned_checkouts"]["Row"]> & {
+          clinic_id: string;
+          shopify_checkout_id: number;
+          abandoned_at: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["abandoned_checkouts"]["Row"]>;
+        Relationships: [];
+      };
       calls: {
         Row: {
           id: string;

@@ -237,6 +237,16 @@ export const whatsappReplySchema = z.object({
   body: z.string().trim().min(1, "Escribí un mensaje.").max(4096, "El mensaje es demasiado largo."),
 });
 
+export const shopifyCredentialsFormSchema = z.object({
+  shopDomain: z
+    .string()
+    .trim()
+    .min(1, "Ingresá el dominio de tu tienda (ej. mi-tienda.myshopify.com).")
+    .regex(/^[a-z0-9-]+\.myshopify\.com$/i, "El dominio debe tener el formato mi-tienda.myshopify.com."),
+  // Vacío = "no cambiar" al actualizar (ver saveShopifyCredentials); solo se exige largo mínimo si viene algo.
+  accessToken: z.string().refine((v) => v === "" || v.length >= 20, "Access Token de Shopify inválido."),
+});
+
 export const startWhatsappConversationSchema = z.object({
   customerPhone: z.string().regex(E164_PHONE_REGEX, "El número debe estar en formato internacional, ej. +5491122334455."),
   customerName: z.string().trim().max(200).optional(),
