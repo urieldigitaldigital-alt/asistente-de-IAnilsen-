@@ -235,13 +235,12 @@ export interface Database {
         Row: {
           clinic_id: string;
           shop_domain: string;
-          access_token_encrypted: string;
+          access_token_encrypted: string | null;
           updated_at: string;
         };
         Insert: Partial<Database["public"]["Tables"]["shopify_credentials"]["Row"]> & {
           clinic_id: string;
           shop_domain: string;
-          access_token_encrypted: string;
         };
         Update: Partial<Database["public"]["Tables"]["shopify_credentials"]["Row"]>;
         Relationships: [];
@@ -258,6 +257,7 @@ export interface Database {
           currency: string | null;
           checkout_url: string | null;
           abandoned_at: string;
+          completed_at: string | null;
           whatsapp_sent_at: string | null;
           recovered_at: string | null;
           created_at: string;

@@ -243,8 +243,6 @@ export const shopifyCredentialsFormSchema = z.object({
     .trim()
     .min(1, "Ingresá el dominio de tu tienda (ej. mi-tienda.myshopify.com).")
     .regex(/^[a-z0-9-]+\.myshopify\.com$/i, "El dominio debe tener el formato mi-tienda.myshopify.com."),
-  // Vacío = "no cambiar" al actualizar (ver saveShopifyCredentials); solo se exige largo mínimo si viene algo.
-  accessToken: z.string().refine((v) => v === "" || v.length >= 20, "Access Token de Shopify inválido."),
 });
 
 export const startWhatsappConversationSchema = z.object({

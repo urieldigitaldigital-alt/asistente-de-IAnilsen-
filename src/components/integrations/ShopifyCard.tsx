@@ -1,9 +1,9 @@
 "use client";
 
 import { CheckCircleIcon, StorefrontIcon, WarningCircleIcon } from "@phosphor-icons/react";
-import { useActionState, useState, useTransition } from "react";
+import { useActionState } from "react";
 
-import { saveShopifyCredentialsAction, testShopifyConnectionAction, type ShopifyActionState } from "@/actions/shopify";
+import { saveShopifyCredentialsAction, type ShopifyActionState } from "@/actions/shopify";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input, Label } from "@/components/ui/Input";
@@ -18,15 +18,6 @@ export function ShopifyCard({
   initialValues: { shopDomain: string } | null;
 }) {
   const [state, formAction, pending] = useActionState(saveShopifyCredentialsAction, idleState);
-  const [testResult, setTestResult] = useState<ShopifyActionState>(idleState);
-  const [testing, startTest] = useTransition();
-
-  function handleTest() {
-    setTestResult(idleState);
-    startTest(async () => {
-      setTestResult(await testShopifyConnectionAction());
-    });
-  }
 
   return (
     <Card className="space-y-3">
@@ -54,28 +45,8 @@ export function ShopifyCard({
         recuperar la venta.
       </p>
 
-      {connected && (
-        <div className="space-y-2">
-          <Button type="button" variant="secondary" onClick={handleTest} disabled={testing}>
-            {testing ? "Probando…" : "Probar ahora"}
-          </Button>
-          {testResult.success && (
-            <p className="flex items-start gap-1.5 text-sm text-emerald-600 dark:text-emerald-400">
-              <CheckCircleIcon size={16} weight="fill" className="mt-0.5 shrink-0" />
-              {testResult.success}
-            </p>
-          )}
-          {testResult.error && (
-            <p className="flex items-start gap-1.5 text-sm text-danger">
-              <WarningCircleIcon size={16} weight="fill" className="mt-0.5 shrink-0" />
-              {testResult.error}
-            </p>
-          )}
-        </div>
-      )}
-
       <details className="text-sm" open={!connected}>
-        <summary className="cursor-pointer text-muted">{connected ? "Datos de la conexión (avanzado)" : "Conectar Shopify"}</summary>
+        <summary className="cursor-pointer text-muted">{connected ? "Dominio de la tienda (avanzado)" : "Conectar Shopify"}</summary>
         <form action={formAction} className="mt-3 space-y-2">
           <div>
             <Label htmlFor="shopDomain">Dominio de tu tienda</Label>
@@ -86,15 +57,9 @@ export function ShopifyCard({
               defaultValue={initialValues?.shopDomain}
               required
             />
-          </div>
-          <div>
-            <Label htmlFor="accessToken">
-              Access Token (de tu app personalizada de Shopify){connected ? " — dejalo en blanco si no cambió" : ""}
-            </Label>
-            <Input id="accessToken" name="accessToken" type="password" autoComplete="off" required={!connected} />
             <p className="mt-1 text-xs text-muted">
-              Se genera en tu tienda, en Configuración → Apps y canales de venta → Desarrollar apps. Necesita el permiso
-              &quot;read_checkouts&quot;.
+              Además de poner el dominio acá, instalá la app &quot;Asistente Nilsen IA&quot; en tu tienda (te la damos
+              nosotros) para que Shopify nos avise de los carritos abandonados.
             </p>
           </div>
           <Button type="submit" disabled={pending} className="w-full">
