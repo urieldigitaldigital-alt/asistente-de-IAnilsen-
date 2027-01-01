@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
 
   const { data: pending, error } = await admin
     .from("abandoned_checkouts")
-    .select("id, clinic_id, customer_phone")
+    .select("id, clinic_id, customer_name, customer_phone")
     .is("whatsapp_sent_at", null)
     .is("recovered_at", null)
     .lte("abandoned_at", cutoff);
@@ -75,6 +75,8 @@ export async function POST(request: NextRequest) {
         to: phone,
         templateName: TEMPLATE_NAME,
         languageCode: TEMPLATE_LANG,
+        // La plantilla aprobada en Meta todavía tiene la variable {{1}} del nombre — ver nota en el mensaje de arriba.
+        bodyParams: [checkout.customer_name?.trim() || "hola"],
       });
       await admin.from("abandoned_checkouts").update({ whatsapp_sent_at: new Date().toISOString() }).eq("id", checkout.id);
       messaged += 1;
