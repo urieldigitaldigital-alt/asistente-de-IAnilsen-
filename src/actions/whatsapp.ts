@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { LeadInterestLevel, WhatsappConversationStatus } from "@/types/database";
 import { getOwnWhatsappCredentials, saveWhatsappCredentials } from "@/lib/whatsapp/credentials";
 import { logWhatsappMessage, updateConversationInterest, updateConversationStatus } from "@/lib/whatsapp/messages";
-import { checkWhatsAppConnection, sendWhatsAppMessage } from "@/lib/whatsapp/meta";
+import { checkWhatsAppConnection, sendWhatsAppMessage, sendWhatsAppTemplateMessage } from "@/lib/whatsapp/meta";
 import { startWhatsappConversationSchema, whatsappCredentialsFormSchema, whatsappReplySchema } from "@/lib/validation";
 
 export interface WhatsappActionState {
@@ -170,9 +170,11 @@ export interface StartWhatsappConversationState {
 /**
  * Inicia desde el panel una conversación nueva de WhatsApp con un número que
  * todavía no le escribió al bot (ej. un lead que se contactó por otro medio).
- * A diferencia de sendWhatsappReplyAction, acá no existe la sesión todavía.
- * Ojo: si Meta no tiene una ventana de 24hs abierta con ese número y no se
- * manda con una plantilla aprobada, es muy probable que rechace el envío.
+ * A diferencia de sendWhatsappReplyAction, acá no existe la sesión todavía, y
+ * Meta exige una plantilla aprobada para el primer contacto (no deja mandar
+ * texto libre a un número sin una ventana de 24hs abierta) — por eso el texto
+ * que escribe el dueño viaja como variable de la plantilla configurada en
+ * WHATSAPP_FIRST_CONTACT_TEMPLATE_NAME, en vez de mandarse tal cual.
  */
 export async function startWhatsappConversationAction(
   customerPhone: string,
@@ -186,6 +188,12 @@ export async function startWhatsappConversationAction(
   });
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Datos inválidos.", sessionId: null };
+  }
+
+  const templateName = process.env.WHATSAPP_FIRST_CONTACT_TEMPLATE_NAME ?? "";
+  const templateLang = process.env.WHATSAPP_FIRST_CONTACT_TEMPLATE_LANG ?? "es";
+  if (!templateName) {
+    return { error: "Falta configurar la plantilla para iniciar chats nuevos (WHATSAPP_FIRST_CONTACT_TEMPLATE_NAME).", sessionId: null };
   }
 
   const supabase = await createClient();
@@ -213,17 +221,18 @@ export async function startWhatsappConversationAction(
   }
 
   try {
-    await sendWhatsAppMessage({
+    await sendWhatsAppTemplateMessage({
       phoneNumberId: credentials.metaPhoneNumberId,
       accessToken: credentials.metaAccessToken,
       to: parsed.data.customerPhone,
-      body: parsed.data.body,
+      templateName,
+      languageCode: templateLang,
+      bodyParams: [parsed.data.body],
     });
   } catch (err) {
     console.error("Error enviando el mensaje inicial de WhatsApp:", err);
     return {
-      error:
-        "Meta rechazó el mensaje — como este número nunca te escribió, probablemente haga falta una plantilla aprobada para contactarlo por primera vez.",
+      error: "Meta rechazó el mensaje — revisá que la plantilla siga aprobada y que el texto no sea demasiado distinto del aprobado.",
       sessionId: session.id,
     };
   }

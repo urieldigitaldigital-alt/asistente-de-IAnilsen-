@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { constantTimeEqual } from "@/lib/crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getWhatsappCredentialsByPhoneNumberId } from "@/lib/whatsapp/credentials";
+import { logWhatsappMessage } from "@/lib/whatsapp/messages";
 import { sendWhatsAppTemplateMessage } from "@/lib/whatsapp/meta";
 
 // No le escribimos a un carrito recién actualizado (el cliente puede seguir
@@ -68,6 +69,23 @@ export async function POST(request: NextRequest) {
     const ownCredentials = await getWhatsappCredentialsByPhoneNumberId(whatsapp.data.meta_phone_number_id, admin);
     if (!ownCredentials) continue;
 
+    // Creamos (o reusamos) la conversación ANTES de mandar el mensaje, para
+    // que quede visible en /whatsapp como cualquier otro chat — si no, el
+    // dueño no tiene forma de ver que Sofía le escribió a este cliente hasta
+    // que conteste.
+    const { data: session, error: sessionError } = await admin
+      .from("whatsapp_sessions")
+      .upsert(
+        { clinic_id: checkout.clinic_id, customer_phone: phone, customer_name: checkout.customer_name ?? null },
+        { onConflict: "clinic_id,customer_phone" }
+      )
+      .select("id")
+      .single();
+    if (sessionError || !session) {
+      console.error(`Error creando la conversación del carrito abandonado ${checkout.id}:`, sessionError);
+      continue;
+    }
+
     try {
       await sendWhatsAppTemplateMessage({
         phoneNumberId: ownCredentials.metaPhoneNumberId,
@@ -77,6 +95,12 @@ export async function POST(request: NextRequest) {
         languageCode: TEMPLATE_LANG,
         // La plantilla aprobada en Meta todavía tiene la variable {{1}} del nombre — ver nota en el mensaje de arriba.
         bodyParams: [checkout.customer_name?.trim() || "hola"],
+      });
+      await logWhatsappMessage(admin, {
+        clinicId: checkout.clinic_id,
+        sessionId: session.id,
+        role: "business",
+        body: "(plantilla) ¿Tuviste algún problema con el pago o te quedó alguna duda?",
       });
       await admin.from("abandoned_checkouts").update({ whatsapp_sent_at: new Date().toISOString() }).eq("id", checkout.id);
       messaged += 1;
