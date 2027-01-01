@@ -227,7 +227,7 @@ export async function startWhatsappConversationAction(
       to: parsed.data.customerPhone,
       templateName,
       languageCode: templateLang,
-      bodyParams: [parsed.data.body],
+      namedBodyParams: { mensaje: parsed.data.body },
     });
   } catch (err) {
     console.error("Error enviando el mensaje inicial de WhatsApp:", err);

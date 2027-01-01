@@ -43,6 +43,8 @@ export interface SendWhatsAppTemplateParams {
   languageCode: string;
   /** Valores para las variables numeradas ({{1}}, {{2}}, ...) del cuerpo de la plantilla, en orden. */
   bodyParams?: string[];
+  /** Valores para variables con nombre ({{nombre_variable}}) del cuerpo de la plantilla — ver contacto_directo. */
+  namedBodyParams?: Record<string, string>;
 }
 
 /**
@@ -50,15 +52,16 @@ export interface SendWhatsAppTemplateParams {
  * sendWhatsAppMessage (texto libre), esta es la única forma permitida de
  * que el NEGOCIO inicie una conversación con un cliente que no le escribió
  * primero (o que no contestó en las últimas 24hs). Uso: recuperación de
- * carritos abandonados de Shopify.
+ * carritos abandonados de Shopify, y "Nuevo chat" a números que nunca escribieron.
  */
 export async function sendWhatsAppTemplateMessage(params: SendWhatsAppTemplateParams): Promise<void> {
-  const { phoneNumberId, accessToken, to, templateName, languageCode, bodyParams } = params;
+  const { phoneNumberId, accessToken, to, templateName, languageCode, bodyParams, namedBodyParams } = params;
   const url = `https://graph.facebook.com/${GRAPH_API_VERSION}/${phoneNumberId}/messages`;
 
-  const components = bodyParams?.length
-    ? [{ type: "body", parameters: bodyParams.map((text) => ({ type: "text", text })) }]
-    : undefined;
+  const parameters = namedBodyParams
+    ? Object.entries(namedBodyParams).map(([parameter_name, text]) => ({ type: "text", parameter_name, text }))
+    : bodyParams?.map((text) => ({ type: "text", text }));
+  const components = parameters?.length ? [{ type: "body", parameters }] : undefined;
 
   const response = await fetch(url, {
     method: "POST",
