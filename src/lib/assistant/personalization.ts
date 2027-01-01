@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { buildFirstMessage, type ReturningCustomerOrderDetails } from "@/lib/assistant/promptBuilder";
+import { buildFirstMessage, type CartRecoveryContext, type ReturningCustomerOrderDetails } from "@/lib/assistant/promptBuilder";
 import type { AgentConfig, Clinic, Database } from "@/types/database";
 
 type AdminClient = SupabaseClient<Database>;
@@ -90,6 +90,46 @@ export async function findReturningCustomerOrderDetails(
     };
   } catch (err) {
     console.error("Error buscando los datos del último pedido del cliente:", err);
+    return null;
+  }
+}
+
+/**
+ * Carrito de Shopify sin completar de este cliente al que ya le mandamos la
+ * plantilla preguntando qué pasó (ver api/shopify/sync-abandoned) y que
+ * todavía no se recuperó — para que el asistente sepa de qué está
+ * hablando cuando el cliente responda.
+ */
+export async function findPendingCartRecovery(
+  admin: AdminClient,
+  clinicId: string,
+  customerNumber: string | undefined
+): Promise<CartRecoveryContext | null> {
+  if (!customerNumber) return null;
+  const suffix = phoneSuffix(customerNumber);
+  if (suffix.length < 6) return null;
+
+  try {
+    const { data } = await admin
+      .from("abandoned_checkouts")
+      .select("customer_phone, total_price, currency, checkout_url, line_items_summary")
+      .eq("clinic_id", clinicId)
+      .not("whatsapp_sent_at", "is", null)
+      .is("recovered_at", null)
+      .order("created_at", { ascending: false })
+      .limit(50);
+
+    const match = (data ?? []).find((row) => phoneSuffix(row.customer_phone ?? "") === suffix);
+    if (!match) return null;
+
+    return {
+      productSummary: match.line_items_summary,
+      amount: match.total_price,
+      currency: match.currency,
+      checkoutUrl: match.checkout_url,
+    };
+  } catch (err) {
+    console.error("Error buscando el carrito abandonado del cliente:", err);
     return null;
   }
 }

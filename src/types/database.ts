@@ -256,6 +256,7 @@ export interface Database {
           total_price: number | null;
           currency: string | null;
           checkout_url: string | null;
+          line_items_summary: string | null;
           abandoned_at: string;
           completed_at: string | null;
           whatsapp_sent_at: string | null;

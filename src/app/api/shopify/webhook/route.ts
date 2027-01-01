@@ -17,6 +17,24 @@ interface ShopifyCheckoutPayload {
   billing_address?: { phone?: string | null; name?: string | null } | null;
   shipping_address?: { phone?: string | null; name?: string | null } | null;
   customer?: { first_name?: string | null; last_name?: string | null; phone?: string | null } | null;
+  line_items?: Array<{ title: string; quantity: number }> | null;
+}
+
+/** Si el teléfono no trae código de país lo tratamos como argentino, agregando el 9 que exige WhatsApp para celulares (ej. "2254457394" → "+5492254457394"). */
+function normalizePhone(phone: string | null): string | null {
+  if (!phone) return null;
+  const raw = phone.replace(/[^\d+]/g, "");
+  if (raw.startsWith("+")) {
+    return /^\+[1-9]\d{6,14}$/.test(raw) ? raw : null;
+  }
+  const local = raw.replace(/^0/, "").replace(/^54/, "").replace(/^9/, "");
+  if (local.length < 8 || local.length > 11) return null;
+  return `+549${local}`;
+}
+
+function summarizeLineItems(lineItems: ShopifyCheckoutPayload["line_items"]): string | null {
+  if (!lineItems?.length) return null;
+  return lineItems.map((item) => `${item.quantity}x ${item.title}`).join(", ");
 }
 
 /** HMAC de Shopify: SHA-256 del body crudo con el client secret de la app, en base64 — ver X-Shopify-Hmac-Sha256. */
@@ -59,8 +77,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({});
   }
 
-  const phone =
-    payload.phone || payload.customer?.phone || payload.shipping_address?.phone || payload.billing_address?.phone || null;
+  const phone = normalizePhone(
+    payload.phone || payload.customer?.phone || payload.shipping_address?.phone || payload.billing_address?.phone || null
+  );
   const name =
     payload.customer && (payload.customer.first_name || payload.customer.last_name)
       ? [payload.customer.first_name, payload.customer.last_name].filter(Boolean).join(" ")
@@ -76,6 +95,7 @@ export async function POST(request: NextRequest) {
       total_price: payload.total_price ? Number(payload.total_price) : null,
       currency: payload.currency,
       checkout_url: payload.abandoned_checkout_url,
+      line_items_summary: summarizeLineItems(payload.line_items),
       abandoned_at: payload.created_at,
       completed_at: payload.completed_at,
       recovered_at: payload.completed_at,

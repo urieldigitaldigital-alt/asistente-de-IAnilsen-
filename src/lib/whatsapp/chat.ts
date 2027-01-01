@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { buildPersonalizedFirstMessage, findReturningCustomerOrderDetails } from "@/lib/assistant/personalization";
+import { buildPersonalizedFirstMessage, findPendingCartRecovery, findReturningCustomerOrderDetails } from "@/lib/assistant/personalization";
 import { buildSystemPrompt } from "@/lib/assistant/promptBuilder";
 import { buildAssistantTools } from "@/lib/assistant/tools";
 import { dispatchToolCall, type ToolHandlerContext } from "@/lib/assistant/toolHandlers";
@@ -130,9 +130,11 @@ export async function sendChatMessage(params: {
   const isNewDay = priorHistory.length === 0 || hoursSinceLastMessage >= NEW_DAY_GAP_HOURS;
   const greeting = isNewDay ? await buildPersonalizedFirstMessage(admin, clinic, config, customerPhone) : null;
   const returningCustomer = isNewDay ? await findReturningCustomerOrderDetails(admin, clinic, customerPhone) : null;
+  const cartRecovery = await findPendingCartRecovery(admin, clinic.id, customerPhone);
   const system = buildSystemPrompt(clinic, config, {
     opening: greeting ? { greeting } : undefined,
     returningCustomer,
+    cartRecovery,
   });
   const ctx: ToolHandlerContext = { admin, clinic, config, whatsappSessionId: sessionId };
 

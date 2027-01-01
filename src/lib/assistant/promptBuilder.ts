@@ -213,10 +213,19 @@ export interface ReturningCustomerOrderDetails {
   lastDeliveryAddress: string | null;
 }
 
+/** Carrito de Shopify sin completar de este cliente, al que ya le mandamos la plantilla preguntando qué pasó — ver lib/assistant/personalization.ts. */
+export interface CartRecoveryContext {
+  productSummary: string | null;
+  amount: number | null;
+  currency: string | null;
+  checkoutUrl: string | null;
+}
+
 export interface BuildSystemPromptOptions {
   /** Si se pasa, agrega la instrucción de saludo inicial: el cliente ya escribió (es su primer mensaje de la conversación), así que el asistente abre su respuesta con el saludo y sigue respondiendo lo que haya preguntado. */
   opening?: OpeningInstruction;
   returningCustomer?: ReturningCustomerOrderDetails | null;
+  cartRecovery?: CartRecoveryContext | null;
 }
 
 /**
@@ -225,7 +234,7 @@ export interface BuildSystemPromptOptions {
  * generado a partir de los datos del negocio, siempre sincronizado.
  */
 export function buildSystemPrompt(clinic: Clinic, config: AgentConfig, options: BuildSystemPromptOptions = {}): string {
-  const { opening, returningCustomer } = options;
+  const { opening, returningCustomer, cartRecovery } = options;
   const context = contextSection(clinic, config);
   const { today, tomorrow } = todayAndTomorrowLabels(clinic.timezone);
 
@@ -240,6 +249,16 @@ export function buildSystemPrompt(clinic: Clinic, config: AgentConfig, options: 
           ? `envío a "${returningCustomer.lastDeliveryAddress}"`
           : "retiro en el local"
       } — pero NUNCA su pedido anterior (qué productos pidió): eso no lo sabés, no lo tenés, y no debés mencionarlo ni insinuarlo bajo ningún concepto. Cuando el cliente esté por hacer un pedido nuevo (no antes, no de arranque), preguntale primero si querés que le repitas los datos guardados para confirmar que están bien (por ejemplo: "¿querés que te diga los datos que tengo guardados para ver si están bien, o preferís pasarlos de nuevo?") — recién si dice que sí, decíselos y preguntá si los mantiene o los cambia; si dice que no, pedíselos de cero como a cualquier cliente nuevo. Nunca des los datos por confirmados sin preguntar antes. El pedido en sí siempre es nuevo: tomá siempre lo que pida en esta conversación, nunca repitas ni asumas productos de una vez anterior.`
+    : null;
+
+  const cartRecoveryNote = cartRecovery
+    ? `\n## Carrito de compra sin completar\nLe mandamos a este cliente un mensaje preguntándole si tuvo algún problema para terminar su compra en la tienda online — esta conversación es la respuesta a eso. Dejó sin pagar: ${
+        cartRecovery.productSummary ?? "productos en el carrito"
+      }${cartRecovery.amount ? `, por ${cartRecovery.currency ?? ""} ${cartRecovery.amount}` : ""}.\nPreguntale qué pasó (si tuvo un problema con el pago, si le quedó alguna duda, o si se arrepintió) y ayudalo según lo que te cuente — no asumas el motivo de entrada.\nSi te dice que el pago le fue rechazado (tarjeta denegada, etc.), es MUY común acá: sugerile probar con el saldo disponible en Mercado Pago o con otra tarjeta.${
+        cartRecovery.checkoutUrl
+          ? ` Si quiere retomar la compra, pasale este link para que la termine: ${cartRecovery.checkoutUrl}. Después de pasarle el link, llamá a paymentRetryRequest para que el equipo le haga seguimiento.`
+          : ""
+      }\nSi te dice que ya no le interesa o que compró en otro lado, no insistas — agradecele y listo.`
     : null;
 
   const sections: (string | null)[] = [
@@ -269,6 +288,7 @@ export function buildSystemPrompt(clinic: Clinic, config: AgentConfig, options: 
       : null,
     orderAvailabilityNote(clinic, config),
     returningCustomerNote,
+    cartRecoveryNote,
     "",
     "## Flujo de la conversación",
     flowForType(clinic.business_type),

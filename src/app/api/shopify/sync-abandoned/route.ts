@@ -13,11 +13,10 @@ const MIN_ABANDONED_AGE_MINUTES = 60;
 const TEMPLATE_NAME = process.env.WHATSAPP_CART_RECOVERY_TEMPLATE_NAME ?? "";
 const TEMPLATE_LANG = process.env.WHATSAPP_CART_RECOVERY_TEMPLATE_LANG ?? "es";
 
-/** Shopify guarda el teléfono como lo escribió el cliente — solo mandamos el mensaje si ya viene en formato internacional E.164, para no adivinar el código de país. */
+/** El teléfono ya se normaliza a formato internacional al guardarlo (ver api/shopify/webhook) — esto solo valida que no haya quedado corrupto. */
 function toE164OrNull(phone: string | null): string | null {
   if (!phone) return null;
-  const trimmed = phone.replace(/[\s()-]/g, "");
-  return /^\+[1-9]\d{6,14}$/.test(trimmed) ? trimmed : null;
+  return /^\+[1-9]\d{6,14}$/.test(phone) ? phone : null;
 }
 
 /**
@@ -43,7 +42,7 @@ export async function POST(request: NextRequest) {
 
   const { data: pending, error } = await admin
     .from("abandoned_checkouts")
-    .select("id, clinic_id, customer_name, customer_phone")
+    .select("id, clinic_id, customer_phone")
     .is("whatsapp_sent_at", null)
     .is("recovered_at", null)
     .lte("abandoned_at", cutoff);
@@ -76,7 +75,6 @@ export async function POST(request: NextRequest) {
         to: phone,
         templateName: TEMPLATE_NAME,
         languageCode: TEMPLATE_LANG,
-        bodyParams: [checkout.customer_name?.trim() || "hola"],
       });
       await admin.from("abandoned_checkouts").update({ whatsapp_sent_at: new Date().toISOString() }).eq("id", checkout.id);
       messaged += 1;
